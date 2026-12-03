@@ -7,10 +7,8 @@ class FinalPitchMonitor {
         this.youtubePlayer = null;
         this.isMonitoring = false;
         this.rafId = null;
-        // Detectar si estamos en producción o desarrollo
-        this.serverUrl = window.location.hostname === 'localhost' 
-            ? 'http://localhost:3000'
-            : window.location.origin;
+        // El mismo servidor sirve la página y la API
+        this.serverUrl = window.location.origin;
         
         // Para el audio del video
         this.videoAudioElement = null;
@@ -31,9 +29,12 @@ class FinalPitchMonitor {
         this.detectMaxFreq = 1200;
 
         // Grabación de sesión (para análisis posterior)
-        this.session = null;          // sesión en curso
+        this.session = null;          // sesión grabándose
+        this.pendingSession = null;   // sesión detenida, aún sin guardar
         this.sessionSampleMs = 50;    // 20 muestras por segundo
-        this.sessionMaxFrames = 36000; // ~30 min; al llegar se guarda y empieza otra
+        this.sessionMaxFrames = 36000; // ~30 min; al llegar se detiene sola
+        this.sessionMinVoicedSec = 2;  // mínimo de voz para guardar
+        this.sessionsStoreKey = 'pitchmonitor.sessions';
         this.songName = null;
         this.lastRms = { mic: 0, song: 0 };
 
@@ -53,10 +54,19 @@ class FinalPitchMonitor {
             const file = e.target.files && e.target.files[0];
             if (file) this.setupAudioAnalysisFromFile(file);
         });
-        const saveBtn = document.getElementById('saveSession');
-        if (saveBtn) saveBtn.addEventListener('click', () => this.restartSession('manual'));
-        // Si se cierra la pestaña con una sesión en curso, enviarla igual
-        window.addEventListener('pagehide', () => this.endSession('page-close', true));
+        const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+        on('startSession', () => this.startSessionClicked());
+        on('stopSession', () => this.stopRecording('manual'));
+        on('saveSession', () => this.saveSessionClicked());
+        on('discardSession', () => this.discardSessionClicked());
+        const list = document.getElementById('sessionList');
+        if (list) list.addEventListener('click', (e) => this.onSessionListClick(e));
+        // Avisar antes de cerrar la pestaña si hay una sesión sin guardar
+        window.addEventListener('beforeunload', (e) => {
+            if (this.session || this.pendingSession) { e.preventDefault(); e.returnValue = ''; }
+        });
+        this.updateSessionControls();
+        this.renderSessionList();
     }
 
     // Analiza la nota de la canción desde un archivo local (MP3/WAV).
@@ -80,9 +90,9 @@ class FinalPitchMonitor {
                 if (this.videoGainNode) this.videoGainNode.disconnect();
             }
 
-            // Canción nueva = sesión nueva (si el micrófono está activo)
+            // Canción nueva: si se estaba grabando, la sesión se detiene (queda para guardar)
             this.songName = file.name;
-            if (this.session) this.restartSession('song-change');
+            if (this.session) this.stopRecording('song-change');
 
             this.videoAudioElement = new Audio();
             this.videoAudioElement.src = URL.createObjectURL(file);
@@ -126,9 +136,9 @@ class FinalPitchMonitor {
             this.videoSource.connect(this.videoGainNode);
             this.videoGainNode.connect(this.audioContext.destination);
 
-            // Al terminar la canción se cierra la sesión y, si el micrófono sigue, empieza otra
+            // Al terminar la canción se detiene la grabación (queda para guardar)
             this.videoAudioElement.addEventListener('ended', () => {
-                if (this.session) this.restartSession('song-ended');
+                if (this.session) this.stopRecording('song-ended');
             });
 
             this.videoAudioElement.play().catch(() => {});
@@ -175,17 +185,18 @@ class FinalPitchMonitor {
             document.getElementById('stopMic').disabled = false;
             
             this.updateStatus('Micrófono activo. ¡Canta!', 'success');
-            this.beginSession();
             this.startMonitoring();
+            return true;
             
         } catch (error) {
             console.error('Error al acceder al micrófono:', error);
             this.updateStatus('Error: No se pudo acceder al micrófono', 'error');
+            return false;
         }
     }
     
     stopMicrophone() {
-        this.endSession('mic-stop');
+        if (this.session) this.stopRecording('mic-stop');
         if (this.micStream) {
             this.micStream.getTracks().forEach(track => track.stop());
             this.micStream = null;
@@ -482,9 +493,16 @@ class FinalPitchMonitor {
     }
 
     // ==========================================
-    // Grabación de sesión
+    // Grabación de sesión (Comenzar / Detener / Guardar / Descartar)
     // ==========================================
-    beginSession() {
+    async startSessionClicked() {
+        if (this.session) return;
+        if (this.pendingSession && !confirm('Hay una sesión detenida sin guardar. ¿Descartarla y empezar otra?')) return;
+        this.pendingSession = null;
+        if (!this.micStream) {
+            const ok = await this.startMicrophone();
+            if (!ok) return;
+        }
         this.session = {
             v: 1,
             clientId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
@@ -496,7 +514,9 @@ class FinalPitchMonitor {
             lastSample: -Infinity,
             frames: { t: [], st: [], mic: [], song: [], rms: [] }
         };
-        this.updateSessionIndicator();
+        if (!this.isMonitoring) this.startMonitoring();
+        this.showSessionResult('');
+        this.updateSessionControls();
     }
 
     recordFrame(micPitch, songPitch) {
@@ -514,60 +534,78 @@ class FinalPitchMonitor {
         f.song.push(songPitch > 0 ? Math.round(songPitch * 10) / 10 : null);
         f.rms.push(Math.round(this.lastRms.mic * 10000) / 10000);
 
-        if (f.t.length % 20 === 0) this.updateSessionIndicator();
-        if (f.t.length >= this.sessionMaxFrames) this.restartSession('max-length');
+        if (f.t.length % 10 === 0) this.updateSessionControls();
+        if (f.t.length >= this.sessionMaxFrames) this.stopRecording('max-length');
     }
 
-    restartSession(reason) {
-        const micOn = !!this.micStream;
-        this.endSession(reason);
-        if (micOn) this.beginSession();
-    }
-
-    // Cierra la sesión y la envía al servidor (si tiene suficiente voz)
-    endSession(reason, unloading = false) {
+    // Detiene la grabación; la sesión queda pendiente para Guardar o Descartar
+    stopRecording(reason) {
         const s = this.session;
         if (!s) return;
         this.session = null;
-        this.updateSessionIndicator();
+        s.endedAt = new Date().toISOString();
+        s.endReason = reason;
+        this.pendingSession = s;
+        const voicedSec = s.frames.mic.filter(v => v !== null).length * s.sampleMs / 1000;
+        if (voicedSec < this.sessionMinVoicedSec) {
+            this.showSessionResult(`Sesión detenida, pero casi no se detectó voz (${voicedSec.toFixed(1)} s). Descártala o vuelve a grabar.`);
+        } else {
+            this.showSessionResult(`Sesión detenida: ${this.quickSummary(s.frames)} ¿La guardas?`);
+        }
+        this.updateSessionControls();
+    }
 
-        const voiced = s.frames.mic.filter(v => v !== null).length;
-        const voicedSec = voiced * s.sampleMs / 1000;
-        if (voicedSec < 5) {
-            if (!unloading) this.showSessionResult('Sesión muy corta (menos de 5 s cantando): no se guardó.');
+    async saveSessionClicked() {
+        if (this.session) this.stopRecording('manual');
+        const s = this.pendingSession;
+        if (!s) return;
+        const voicedSec = s.frames.mic.filter(v => v !== null).length * s.sampleMs / 1000;
+        if (voicedSec < this.sessionMinVoicedSec) {
+            this.showSessionResult(`No se guarda: hace falta al menos ${this.sessionMinVoicedSec} s de voz detectada.`);
             return;
         }
-
         const payload = JSON.stringify({
             v: s.v, clientId: s.clientId, startedAt: s.startedAt,
-            endedAt: new Date().toISOString(), endReason: reason,
+            endedAt: s.endedAt, endReason: s.endReason,
             song: s.song, sampleMs: s.sampleMs, userAgent: s.userAgent,
             frames: s.frames
         });
-
-        if (unloading && navigator.sendBeacon) {
-            navigator.sendBeacon(this.serverUrl + '/api/sessions',
-                new Blob([payload], { type: 'application/json' }));
-            return;
-        }
-
         const summary = this.quickSummary(s.frames);
         this.showSessionResult('Guardando sesión...');
-        fetch(this.serverUrl + '/api/sessions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payload
-        })
-            .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-            .then(data => this.showSessionResult(
-                `✅ Sesión guardada (${data.id}). ${summary} Pídele a Claude: "analiza mi última sesión".`))
-            .catch(err => {
-                console.error('No se pudo guardar la sesión:', err);
-                this.showSessionResult('⚠️ No se pudo guardar la sesión en el servidor.');
+        const saveBtn = document.getElementById('saveSession');
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+            const r = await fetch(this.serverUrl + '/api/sessions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: payload
             });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const data = await r.json();
+            const list = this.loadSessionList();
+            list.unshift({ id: data.id, token: data.deleteToken, startedAt: s.startedAt,
+                song: s.song, voicedS: data.meta ? data.meta.voicedS : Math.round(voicedSec), summary });
+            this.storeSessionList(list);
+            this.pendingSession = null;
+            this.showSessionResult(`✅ Sesión guardada. ${summary} Pídele a Claude: "analiza mi última sesión".`);
+            this.renderSessionList();
+        } catch (err) {
+            console.error('No se pudo guardar la sesión:', err);
+            this.showSessionResult('⚠️ No se pudo guardar la sesión en el servidor. Intenta de nuevo.');
+        }
+        this.updateSessionControls();
     }
 
-    // Resumen rápido para mostrar al usuario al guardar
+    discardSessionClicked() {
+        if (this.session) this.stopRecording('manual');
+        if (!this.pendingSession) return;
+        if (!confirm('¿Descartar la sesión sin guardarla?')) return;
+        this.pendingSession = null;
+        this.showSessionResult('Sesión descartada.');
+        this.updateSessionControls();
+    }
+
+    // Resumen rápido para mostrar al usuario
     quickSummary(f) {
         const voicedSec = f.mic.filter(v => v !== null).length * this.sessionSampleMs / 1000;
         let both = 0, within = 0;
@@ -584,20 +622,113 @@ class FinalPitchMonitor {
         return txt;
     }
 
-    updateSessionIndicator() {
+    updateSessionControls() {
+        const rec = !!this.session, pending = !!this.pendingSession;
+        const set = (id, dis) => { const el = document.getElementById(id); if (el) el.disabled = dis; };
+        set('startSession', rec);
+        set('stopSession', !rec);
+        set('saveSession', !rec && !pending);
+        set('discardSession', !rec && !pending);
         const el = document.getElementById('sessionIndicator');
-        const btn = document.getElementById('saveSession');
-        if (btn) btn.disabled = !this.session;
         if (!el) return;
-        if (!this.session) { el.textContent = ''; return; }
-        const secs = Math.round((performance.now() - this.session.t0) / 1000);
-        const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
-        el.textContent = `● Grabando sesión ${mm}:${ss}` + (this.session.song ? ` · ${this.session.song}` : '');
+        if (rec) {
+            const secs = Math.round((performance.now() - this.session.t0) / 1000);
+            const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
+            el.textContent = `● Grabando ${mm}:${ss}` + (this.session.song ? ` · ${this.session.song}` : '');
+            el.className = 'session-indicator recording';
+        } else if (pending) {
+            el.textContent = '■ Sesión detenida, sin guardar';
+            el.className = 'session-indicator pending';
+        } else {
+            el.textContent = 'Sin sesión en curso';
+            el.className = 'session-indicator';
+        }
     }
 
     showSessionResult(msg) {
         const el = document.getElementById('sessionResult');
         if (el) el.textContent = msg;
+    }
+
+    // --- Lista de sesiones guardadas (en este navegador) ---
+    loadSessionList() {
+        try { return JSON.parse(localStorage.getItem(this.sessionsStoreKey)) || []; } catch (e) { return []; }
+    }
+
+    storeSessionList(list) {
+        try { localStorage.setItem(this.sessionsStoreKey, JSON.stringify(list)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
+    }
+
+    renderSessionList() {
+        const box = document.getElementById('sessionList');
+        if (!box) return;
+        const list = this.loadSessionList();
+        box.innerHTML = '';
+        if (!list.length) {
+            box.innerHTML = '<p class="session-empty">Todavía no guardaste sesiones en este navegador.</p>';
+            return;
+        }
+        for (const it of list) {
+            const row = document.createElement('div');
+            row.className = 'session-row';
+            const d = new Date(it.startedAt);
+            const when = isNaN(d) ? '' : d.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const info = document.createElement('div');
+            info.className = 'session-info';
+            const title = document.createElement('strong');
+            title.textContent = `${when} · ${it.song || 'sin canción'}`;
+            const sum = document.createElement('span');
+            sum.textContent = it.summary || `${it.voicedS} s cantando.`;
+            const idEl = document.createElement('code');
+            idEl.textContent = it.id;
+            info.append(title, sum, idEl);
+            const actions = document.createElement('div');
+            actions.className = 'session-actions';
+            const copy = document.createElement('button');
+            copy.textContent = 'Copiar ID';
+            copy.dataset.action = 'copy';
+            copy.dataset.id = it.id;
+            const del = document.createElement('button');
+            del.textContent = 'Borrar';
+            del.className = 'danger';
+            del.dataset.action = 'delete';
+            del.dataset.id = it.id;
+            actions.append(copy, del);
+            row.append(info, actions);
+            box.appendChild(row);
+        }
+    }
+
+    async onSessionListClick(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === 'copy') {
+            try { await navigator.clipboard.writeText(id); btn.textContent = '¡Copiado!'; }
+            catch (err) { prompt('Copia el ID:', id); }
+            setTimeout(() => { btn.textContent = 'Copiar ID'; }, 1500);
+            return;
+        }
+        if (btn.dataset.action === 'delete') {
+            if (!confirm('¿Borrar esta sesión del servidor? No se puede deshacer.')) return;
+            const list = this.loadSessionList();
+            const it = list.find(x => x.id === id);
+            btn.disabled = true;
+            try {
+                const r = await fetch(`${this.serverUrl}/api/sessions/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    headers: { 'x-delete-token': (it && it.token) || '' }
+                });
+                if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status);
+                this.storeSessionList(list.filter(x => x.id !== id));
+                this.renderSessionList();
+                this.showSessionResult('Sesión borrada.');
+            } catch (err) {
+                console.error('No se pudo borrar:', err);
+                btn.disabled = false;
+                this.showSessionResult('⚠️ No se pudo borrar la sesión.');
+            }
+        }
     }
 
     pushHistory(arr, value) {

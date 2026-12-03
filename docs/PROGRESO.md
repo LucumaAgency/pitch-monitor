@@ -81,15 +81,19 @@ Canvas `#waveformCanvas` (720px de alto, fondo oscuro):
 
 ## Sesiones grabadas y análisis posterior (2026-12-03)
 Objetivo: que Claude dé consejos de canto después de cada sesión.
-- **Frontend** (`app-final.js`, métodos `beginSession`/`recordFrame`/`endSession`): mientras el
-  micrófono está activo graba 20 muestras/s: `t` (ms), `st` (segundo de la canción o null),
-  `mic` y `song` (Hz o null), `rms` del mic. Se guarda sola al detener el micrófono, al terminar
-  la canción, al cambiar de canción, con el botón "💾 Guardar sesión" o al cerrar la pestaña
-  (sendBeacon). No se guarda si hay menos de 5 s cantando. Muestra un resumen rápido al guardar.
+- **Frontend** (`app-final.js`): panel "🎙️ Sesión" con botones **Comenzar / Detener / Guardar /
+  Descartar** (`startSessionClicked`, `stopRecording`, `saveSessionClicked`, `discardSessionClicked`).
+  Comenzar activa el micrófono si hace falta. Mientras graba guarda 20 muestras/s: `t` (ms), `st`
+  (segundo de la canción o null), `mic` y `song` (Hz o null), `rms` del mic. Detener deja la sesión
+  pendiente; también se detiene sola al parar el micrófono, terminar o cambiar la canción. Nada se
+  sube sin pulsar Guardar (mínimo 2 s de voz). Aviso al cerrar la pestaña si hay algo sin guardar.
+  **Mis sesiones**: lista en localStorage (`pitchmonitor.sessions`) con id + token de borrado de
+  cada sesión guardada desde ese navegador; botones Copiar ID y Borrar.
 - **Servidor** (`server.cjs`): `POST /api/sessions` (público, validado, 60/h por IP, máx. 3000
   archivos) guarda en `data/sessions/<id>.json` (`SESSIONS_DIR` para cambiarlo; `data/` está en
   .gitignore). Lectura con clave `SESSIONS_KEY` (header `x-key`): `GET /api/sessions?limit=N`,
   `GET /api/sessions/<id>` y `GET /api/sessions/latest`. Sin `SESSIONS_KEY` la lectura responde 503.
+  `DELETE /api/sessions/<id>` con `x-delete-token` (el que devolvió el POST) o con `x-key`.
 - **Análisis** (`tools/analizar-sesion.cjs`, lee `~/.pitchmonitor.env` con PITCH_URL y PITCH_KEY):
   afinación vs. canción (plegada a la octava; % dentro de ±25/50/100 cents, sesgo), error por nota
   y por registro, ataque (ms hasta entrar en ±50 c), pasajes flojos por ventanas de 10 s, fatiga,

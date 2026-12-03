@@ -47,8 +47,8 @@ app.set('trust proxy', true);
 
 app.use(cors({
     origin: isDevelopment ? '*' : process.env.FRONTEND_URL || '*',
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Range'],
+    methods: ['GET', 'POST', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Range', 'x-key', 'x-delete-token'],
     exposedHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length'],
     credentials: true
 }));
@@ -229,11 +229,15 @@ function sessionMeta(b, id) {
     };
 }
 
+function safeEqual(given, expected) {
+    if (!expected) return false;
+    const a = Buffer.from(String(given || '')), b = Buffer.from(String(expected));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function requireKey(req, res, next) {
     if (!SESSIONS_KEY) return res.status(503).json({ error: 'Lectura deshabilitada: falta SESSIONS_KEY en el servidor' });
-    const given = String(req.get('x-key') || req.query.key || '');
-    const a = Buffer.from(given), b = Buffer.from(SESSIONS_KEY);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Clave inválida' });
+    if (!safeEqual(req.get('x-key') || req.query.key, SESSIONS_KEY)) return res.status(401).json({ error: 'Clave inválida' });
     next();
 }
 
@@ -254,8 +258,10 @@ app.post('/api/sessions', (req, res) => {
         const stamp = d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
         const id = `${stamp}-${crypto.randomBytes(3).toString('hex')}`;
         const b = req.body;
+        const deleteToken = crypto.randomBytes(16).toString('hex');
         const doc = {
             id,
+            deleteToken,
             receivedAt: d.toISOString(),
             v: b.v || 1,
             clientId: typeof b.clientId === 'string' ? b.clientId.slice(0, 40) : null,
@@ -270,7 +276,7 @@ app.post('/api/sessions', (req, res) => {
         doc.meta = sessionMeta(doc, id);
         fs.writeFileSync(path.join(SESSIONS_DIR, `${id}.json`), JSON.stringify(doc));
         logger.info(`🎙️ Sesión guardada ${id} (${doc.meta.voicedS}s con voz, canción: ${doc.song || '-'})`);
-        res.json({ ok: true, id, meta: doc.meta });
+        res.json({ ok: true, id, deleteToken, meta: doc.meta });
     } catch (e) {
         logger.error(`Error guardando sesión: ${e.message}`);
         res.status(500).json({ error: 'No se pudo guardar' });
@@ -298,6 +304,21 @@ app.get('/api/sessions/:id', requireKey, (req, res) => {
     const p = path.join(SESSIONS_DIR, `${id}.json`);
     if (!fs.existsSync(p)) return res.status(404).json({ error: 'No existe' });
     res.type('application/json').send(fs.readFileSync(p, 'utf8'));
+});
+
+// Borrar: con el token que recibió el navegador al guardar, o con SESSIONS_KEY
+app.delete('/api/sessions/:id', (req, res) => {
+    const id = req.params.id;
+    if (!ID_RE.test(id)) return res.status(400).json({ error: 'id inválido' });
+    const p = path.join(SESSIONS_DIR, `${id}.json`);
+    if (!fs.existsSync(p)) return res.status(404).json({ error: 'No existe' });
+    let doc;
+    try { doc = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { doc = {}; }
+    const ok = safeEqual(req.get('x-delete-token'), doc.deleteToken) || (SESSIONS_KEY && safeEqual(req.get('x-key'), SESSIONS_KEY));
+    if (!ok) return res.status(403).json({ error: 'Sin permiso para borrar esta sesión' });
+    fs.unlinkSync(p);
+    logger.info(`🗑️ Sesión borrada ${id}`);
+    res.json({ ok: true });
 });
 
 // ==========================================
