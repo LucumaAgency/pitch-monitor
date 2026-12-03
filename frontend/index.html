@@ -230,6 +230,9 @@
                 <h3>🎤 Micrófono</h3>
                 <button id="startMic">Iniciar Micrófono</button>
                 <button id="stopMic" disabled>Detener Micrófono</button>
+                <button id="saveSession" disabled title="Guarda lo cantado hasta ahora y empieza una sesión nueva">💾 Guardar sesión</button>
+                <div id="sessionIndicator" style="font-size:0.8em;color:#e0533d;margin-top:6px;min-height:1em;"></div>
+                <p style="font-size:0.75em;color:#888;margin-top:4px;">La sesión se guarda sola al detener el micrófono o al terminar la canción. Usa audífonos para que el micrófono no capte la canción.</p>
             </div>
             
             <div class="control-group">
@@ -286,6 +289,7 @@
         <div class="status info" id="status">
             Sistema listo. Haz clic en "Iniciar Micrófono" para comenzar.
         </div>
+        <div id="sessionResult" style="margin-top:10px;font-size:0.9em;color:#555;text-align:center;"></div>
     </div>
 
     <!-- Pitch Test Section -->

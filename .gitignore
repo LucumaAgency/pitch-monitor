@@ -17,3 +17,4 @@ build/
 .idea/
 # @distube/ytdl-core debug dumps
 *player-script.js
+data/

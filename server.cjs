@@ -7,6 +7,8 @@ const express = require('express');
 const cors = require('cors');
 const ytdl = require('@distube/ytdl-core');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
 // Intentar cargar logger, si falla usar console
 let logger;
 try {
@@ -51,7 +53,7 @@ app.use(cors({
     credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 // Logging de requests
 app.use((req, res, next) => {
@@ -171,6 +173,131 @@ app.get('/api/youtube-stream/:videoId', (req, res) => {
             error: 'Error al transmitir audio' 
         });
     }
+});
+
+// ==========================================
+// 🎙️ API: SESIONES (grabación para análisis posterior)
+// ==========================================
+// Escritura pública (la hace el navegador al terminar de cantar).
+// Lectura protegida con SESSIONS_KEY (header x-key o ?key=).
+const SESSIONS_DIR = process.env.SESSIONS_DIR || path.join(__dirname, 'data', 'sessions');
+const SESSIONS_MAX_FILES = 3000;
+const SESSIONS_KEY = process.env.SESSIONS_KEY || '';
+try { fs.mkdirSync(SESSIONS_DIR, { recursive: true }); } catch (e) { logger.error(`No se pudo crear ${SESSIONS_DIR}: ${e.message}`); }
+
+const postHits = new Map(); // límite simple por IP: 60 sesiones por hora
+function rateLimited(ip) {
+    const now = Date.now();
+    const arr = (postHits.get(ip) || []).filter(t => now - t < 3600000);
+    arr.push(now);
+    postHits.set(ip, arr);
+    return arr.length > 60;
+}
+
+function isNumOrNull(v) { return v === null || (typeof v === 'number' && Number.isFinite(v)); }
+
+function validateSession(b) {
+    if (!b || typeof b !== 'object' || !b.frames || typeof b.frames !== 'object') return 'sin frames';
+    const f = b.frames;
+    const keys = ['t', 'st', 'mic', 'song', 'rms'];
+    for (const k of keys) if (!Array.isArray(f[k])) return `frames.${k} no es arreglo`;
+    const n = f.t.length;
+    if (n < 20 || n > 40000) return 'cantidad de frames fuera de rango';
+    for (const k of keys) {
+        if (f[k].length !== n) return `frames.${k} con largo distinto`;
+        if (!f[k].every(isNumOrNull)) return `frames.${k} con valores inválidos`;
+    }
+    const sampleMs = Number(b.sampleMs);
+    if (!(sampleMs >= 10 && sampleMs <= 1000)) return 'sampleMs inválido';
+    return null;
+}
+
+function sessionMeta(b, id) {
+    const f = b.frames;
+    const voiced = f.mic.filter(v => v !== null).length;
+    const both = f.mic.filter((v, i) => v !== null && f.song[i] !== null).length;
+    return {
+        id,
+        startedAt: b.startedAt || null,
+        endedAt: b.endedAt || null,
+        endReason: b.endReason || null,
+        song: b.song || null,
+        frames: f.t.length,
+        durationS: Math.round((f.t[f.t.length - 1] || 0) / 1000),
+        voicedS: Math.round(voiced * b.sampleMs / 1000),
+        withSongS: Math.round(both * b.sampleMs / 1000)
+    };
+}
+
+function requireKey(req, res, next) {
+    if (!SESSIONS_KEY) return res.status(503).json({ error: 'Lectura deshabilitada: falta SESSIONS_KEY en el servidor' });
+    const given = String(req.get('x-key') || req.query.key || '');
+    const a = Buffer.from(given), b = Buffer.from(SESSIONS_KEY);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Clave inválida' });
+    next();
+}
+
+function listSessionFiles() {
+    return fs.readdirSync(SESSIONS_DIR).filter(n => n.endsWith('.json')).sort(); // id empieza con fecha → orden cronológico
+}
+
+const ID_RE = /^\d{8}-\d{6}-[a-f0-9]{6}$/;
+
+app.post('/api/sessions', (req, res) => {
+    try {
+        if (rateLimited(req.ip)) return res.status(429).json({ error: 'Demasiadas sesiones, intenta más tarde' });
+        const err = validateSession(req.body);
+        if (err) return res.status(400).json({ error: err });
+        if (listSessionFiles().length >= SESSIONS_MAX_FILES) return res.status(507).json({ error: 'Almacenamiento lleno' });
+
+        const d = new Date();
+        const stamp = d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+        const id = `${stamp}-${crypto.randomBytes(3).toString('hex')}`;
+        const b = req.body;
+        const doc = {
+            id,
+            receivedAt: d.toISOString(),
+            v: b.v || 1,
+            clientId: typeof b.clientId === 'string' ? b.clientId.slice(0, 40) : null,
+            startedAt: typeof b.startedAt === 'string' ? b.startedAt.slice(0, 40) : null,
+            endedAt: typeof b.endedAt === 'string' ? b.endedAt.slice(0, 40) : null,
+            endReason: typeof b.endReason === 'string' ? b.endReason.slice(0, 30) : null,
+            song: typeof b.song === 'string' ? b.song.slice(0, 200) : null,
+            sampleMs: Number(b.sampleMs),
+            userAgent: typeof b.userAgent === 'string' ? b.userAgent.slice(0, 300) : null,
+            frames: b.frames
+        };
+        doc.meta = sessionMeta(doc, id);
+        fs.writeFileSync(path.join(SESSIONS_DIR, `${id}.json`), JSON.stringify(doc));
+        logger.info(`🎙️ Sesión guardada ${id} (${doc.meta.voicedS}s con voz, canción: ${doc.song || '-'})`);
+        res.json({ ok: true, id, meta: doc.meta });
+    } catch (e) {
+        logger.error(`Error guardando sesión: ${e.message}`);
+        res.status(500).json({ error: 'No se pudo guardar' });
+    }
+});
+
+app.get('/api/sessions', requireKey, (req, res) => {
+    const limit = Math.min(parseInt(req.query.limit) || 50, 500);
+    const files = listSessionFiles().slice(-limit).reverse();
+    const out = [];
+    for (const n of files) {
+        try { out.push(JSON.parse(fs.readFileSync(path.join(SESSIONS_DIR, n), 'utf8')).meta); } catch (e) { /* archivo dañado */ }
+    }
+    res.json(out);
+});
+
+app.get('/api/sessions/:id', requireKey, (req, res) => {
+    let id = req.params.id;
+    if (id === 'latest') {
+        const files = listSessionFiles();
+        if (!files.length) return res.status(404).json({ error: 'No hay sesiones' });
+        id = files[files.length - 1].replace(/\.json$/, '');
+    }
+    if (!ID_RE.test(id)) return res.status(400).json({ error: 'id inválido' });
+    const p = path.join(SESSIONS_DIR, `${id}.json`);
+    if (!fs.existsSync(p)) return res.status(404).json({ error: 'No existe' });
+    res.type('application/json').send(fs.readFileSync(p, 'utf8'));
 });
 
 // ==========================================

@@ -1,6 +1,6 @@
 # Pitch Monitor — Notas de desarrollo
 
-Documento de contexto para retomar el proyecto en el futuro. Última actualización: 2026-07-06.
+Documento de contexto para retomar el proyecto en el futuro. Última actualización: 2026-12-03.
 
 ## Qué es
 Web app para **detectar notas musicales**: capta tu voz por micrófono, detecta el pitch
@@ -78,6 +78,25 @@ Canvas `#waveformCanvas` (720px de alto, fondo oscuro):
    (commit `d3e67c7`)
 5. (revertido) Auto-escalado del eje Y. (commit `5a4dcda`)
 6. Rango fijo C2–C6 con todas las notas etiquetadas, canvas 720px. (commit `d9150c6`)
+
+## Sesiones grabadas y análisis posterior (2026-12-03)
+Objetivo: que Claude dé consejos de canto después de cada sesión.
+- **Frontend** (`app-final.js`, métodos `beginSession`/`recordFrame`/`endSession`): mientras el
+  micrófono está activo graba 20 muestras/s: `t` (ms), `st` (segundo de la canción o null),
+  `mic` y `song` (Hz o null), `rms` del mic. Se guarda sola al detener el micrófono, al terminar
+  la canción, al cambiar de canción, con el botón "💾 Guardar sesión" o al cerrar la pestaña
+  (sendBeacon). No se guarda si hay menos de 5 s cantando. Muestra un resumen rápido al guardar.
+- **Servidor** (`server.cjs`): `POST /api/sessions` (público, validado, 60/h por IP, máx. 3000
+  archivos) guarda en `data/sessions/<id>.json` (`SESSIONS_DIR` para cambiarlo; `data/` está en
+  .gitignore). Lectura con clave `SESSIONS_KEY` (header `x-key`): `GET /api/sessions?limit=N`,
+  `GET /api/sessions/<id>` y `GET /api/sessions/latest`. Sin `SESSIONS_KEY` la lectura responde 503.
+- **Análisis** (`tools/analizar-sesion.cjs`, lee `~/.pitchmonitor.env` con PITCH_URL y PITCH_KEY):
+  afinación vs. canción (plegada a la octava; % dentro de ±25/50/100 cents, sesgo), error por nota
+  y por registro, ataque (ms hasta entrar en ±50 c), pasajes flojos por ventanas de 10 s, fatiga,
+  notas sostenidas (inestabilidad, caída, vibrato orientativo), alerta de fuga de parlantes.
+  `--lista`, `--historial N` (progreso), `--json`.
+- Limitaciones: la nota de la canción sale de un MP3 polifónico (ruidosa); con 20 muestras/s y
+  ventana de 85 ms el vibrato es orientativo; sin audífonos el micrófono capta la canción.
 
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA

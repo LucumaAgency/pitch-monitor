@@ -30,6 +30,13 @@ class FinalPitchMonitor {
         this.detectMinFreq = 70;
         this.detectMaxFreq = 1200;
 
+        // Grabación de sesión (para análisis posterior)
+        this.session = null;          // sesión en curso
+        this.sessionSampleMs = 50;    // 20 muestras por segundo
+        this.sessionMaxFrames = 36000; // ~30 min; al llegar se guarda y empieza otra
+        this.songName = null;
+        this.lastRms = { mic: 0, song: 0 };
+
         this.initializeEventListeners();
 
         // Dibujar la rejilla de notas al cargar (aunque no haya audio todavía)
@@ -46,6 +53,10 @@ class FinalPitchMonitor {
             const file = e.target.files && e.target.files[0];
             if (file) this.setupAudioAnalysisFromFile(file);
         });
+        const saveBtn = document.getElementById('saveSession');
+        if (saveBtn) saveBtn.addEventListener('click', () => this.restartSession('manual'));
+        // Si se cierra la pestaña con una sesión en curso, enviarla igual
+        window.addEventListener('pagehide', () => this.endSession('page-close', true));
     }
 
     // Analiza la nota de la canción desde un archivo local (MP3/WAV).
@@ -68,6 +79,10 @@ class FinalPitchMonitor {
                 if (this.videoSource) this.videoSource.disconnect();
                 if (this.videoGainNode) this.videoGainNode.disconnect();
             }
+
+            // Canción nueva = sesión nueva (si el micrófono está activo)
+            this.songName = file.name;
+            if (this.session) this.restartSession('song-change');
 
             this.videoAudioElement = new Audio();
             this.videoAudioElement.src = URL.createObjectURL(file);
@@ -110,6 +125,11 @@ class FinalPitchMonitor {
             this.videoSource.connect(this.videoAnalyser);
             this.videoSource.connect(this.videoGainNode);
             this.videoGainNode.connect(this.audioContext.destination);
+
+            // Al terminar la canción se cierra la sesión y, si el micrófono sigue, empieza otra
+            this.videoAudioElement.addEventListener('ended', () => {
+                if (this.session) this.restartSession('song-ended');
+            });
 
             this.videoAudioElement.play().catch(() => {});
             this.updateStatus('Canción lista. Reproduce el audio y canta para comparar.', 'success');
@@ -155,6 +175,7 @@ class FinalPitchMonitor {
             document.getElementById('stopMic').disabled = false;
             
             this.updateStatus('Micrófono activo. ¡Canta!', 'success');
+            this.beginSession();
             this.startMonitoring();
             
         } catch (error) {
@@ -164,6 +185,7 @@ class FinalPitchMonitor {
     }
     
     stopMicrophone() {
+        this.endSession('mic-stop');
         if (this.micStream) {
             this.micStream.getTracks().forEach(track => track.stop());
             this.micStream = null;
@@ -456,6 +478,126 @@ class FinalPitchMonitor {
         this.drawPitchGraph('waveformCanvas');
 
         this.updateMatchLevel();
+        this.recordFrame(micPitch, songPitch);
+    }
+
+    // ==========================================
+    // Grabación de sesión
+    // ==========================================
+    beginSession() {
+        this.session = {
+            v: 1,
+            clientId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            startedAt: new Date().toISOString(),
+            song: this.songName,
+            sampleMs: this.sessionSampleMs,
+            userAgent: navigator.userAgent,
+            t0: performance.now(),
+            lastSample: -Infinity,
+            frames: { t: [], st: [], mic: [], song: [], rms: [] }
+        };
+        this.updateSessionIndicator();
+    }
+
+    recordFrame(micPitch, songPitch) {
+        const s = this.session;
+        if (!s) return;
+        const now = performance.now();
+        if (now - s.lastSample < this.sessionSampleMs) return;
+        s.lastSample = now;
+
+        const songPlaying = this.videoAudioElement && !this.videoAudioElement.paused;
+        const f = s.frames;
+        f.t.push(Math.round(now - s.t0));
+        f.st.push(songPlaying ? Math.round(this.videoAudioElement.currentTime * 100) / 100 : null);
+        f.mic.push(micPitch > 0 ? Math.round(micPitch * 10) / 10 : null);
+        f.song.push(songPitch > 0 ? Math.round(songPitch * 10) / 10 : null);
+        f.rms.push(Math.round(this.lastRms.mic * 10000) / 10000);
+
+        if (f.t.length % 20 === 0) this.updateSessionIndicator();
+        if (f.t.length >= this.sessionMaxFrames) this.restartSession('max-length');
+    }
+
+    restartSession(reason) {
+        const micOn = !!this.micStream;
+        this.endSession(reason);
+        if (micOn) this.beginSession();
+    }
+
+    // Cierra la sesión y la envía al servidor (si tiene suficiente voz)
+    endSession(reason, unloading = false) {
+        const s = this.session;
+        if (!s) return;
+        this.session = null;
+        this.updateSessionIndicator();
+
+        const voiced = s.frames.mic.filter(v => v !== null).length;
+        const voicedSec = voiced * s.sampleMs / 1000;
+        if (voicedSec < 5) {
+            if (!unloading) this.showSessionResult('Sesión muy corta (menos de 5 s cantando): no se guardó.');
+            return;
+        }
+
+        const payload = JSON.stringify({
+            v: s.v, clientId: s.clientId, startedAt: s.startedAt,
+            endedAt: new Date().toISOString(), endReason: reason,
+            song: s.song, sampleMs: s.sampleMs, userAgent: s.userAgent,
+            frames: s.frames
+        });
+
+        if (unloading && navigator.sendBeacon) {
+            navigator.sendBeacon(this.serverUrl + '/api/sessions',
+                new Blob([payload], { type: 'application/json' }));
+            return;
+        }
+
+        const summary = this.quickSummary(s.frames);
+        this.showSessionResult('Guardando sesión...');
+        fetch(this.serverUrl + '/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+        })
+            .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+            .then(data => this.showSessionResult(
+                `✅ Sesión guardada (${data.id}). ${summary} Pídele a Claude: "analiza mi última sesión".`))
+            .catch(err => {
+                console.error('No se pudo guardar la sesión:', err);
+                this.showSessionResult('⚠️ No se pudo guardar la sesión en el servidor.');
+            });
+    }
+
+    // Resumen rápido para mostrar al usuario al guardar
+    quickSummary(f) {
+        const voicedSec = f.mic.filter(v => v !== null).length * this.sessionSampleMs / 1000;
+        let both = 0, within = 0;
+        for (let i = 0; i < f.mic.length; i++) {
+            if (f.mic[i] && f.song[i]) {
+                both++;
+                let c = 1200 * Math.log2(f.mic[i] / f.song[i]);
+                c -= Math.round(c / 1200) * 1200; // ignora diferencias de octava
+                if (Math.abs(c) <= 50) within++;
+            }
+        }
+        let txt = `${Math.round(voicedSec)} s cantando.`;
+        if (both >= 40) txt += ` Afinado con la canción el ${Math.round(within / both * 100)}% del tiempo.`;
+        return txt;
+    }
+
+    updateSessionIndicator() {
+        const el = document.getElementById('sessionIndicator');
+        const btn = document.getElementById('saveSession');
+        if (btn) btn.disabled = !this.session;
+        if (!el) return;
+        if (!this.session) { el.textContent = ''; return; }
+        const secs = Math.round((performance.now() - this.session.t0) / 1000);
+        const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
+        el.textContent = `● Grabando sesión ${mm}:${ss}` + (this.session.song ? ` · ${this.session.song}` : '');
+    }
+
+    showSessionResult(msg) {
+        const el = document.getElementById('sessionResult');
+        if (el) el.textContent = msg;
     }
 
     pushHistory(arr, value) {
@@ -549,6 +691,7 @@ class FinalPitchMonitor {
             rms += buffer[i] * buffer[i];
         }
         rms = Math.sqrt(rms / buffer.length);
+        if (source === 'mic' || source === 'song') this.lastRms[source] = rms;
 
         // Umbral de ruido. El micrófono (sobre todo con autoGainControl off)
         // suele dar señal más débil que un MP3, así que usa un piso más bajo.
