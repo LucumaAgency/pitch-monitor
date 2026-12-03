@@ -23,6 +23,10 @@ en tiempo real y lo compara con la nota de una canción. Incluye además un modo
   sirve una versión vieja (ese fue un bug real).
 - Archivos clave del frontend: `frontend/src/index.html` (UI + estilos inline) y
   `frontend/src/app-final.js` (toda la lógica de audio/pitch/gráfico).
+- **OJO (3-dic-2026): Plesk tiene como Startup File `server-production.js`**, no `server.cjs`.
+  Por eso `server-production.js` ahora es solo `require('./server.cjs')`: no borrarlo.
+- `build.js` versiona el script (`app-final.js?v=<hash>`) en index.html; el HTML sale con
+  `Cache-Control: no-cache`. Antes el navegador mezclaba HTML nuevo con JS viejo en caché.
 - Hay ~9 servidores de respaldo muertos (`server-minimal.js`, `server-simple.js`,
   `emergency-server.js`, etc.) — pendientes de limpiar, no se usan.
 

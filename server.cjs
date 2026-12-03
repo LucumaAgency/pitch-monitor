@@ -69,7 +69,12 @@ app.use((req, res, next) => {
 // Servir archivos estáticos del frontend (carpeta construida por build.js/setup-frontend.js)
 const staticPath = path.join(__dirname, 'frontend');
 logger.info(`📁 Sirviendo archivos estáticos desde: ${staticPath}`);
-app.use(express.static(staticPath));
+app.use(express.static(staticPath, {
+    // El HTML siempre se revalida; el JS va versionado (?v=hash) desde build.js
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+    }
+}));
 
 // Log para debugging
 app.use((req, res, next) => {
