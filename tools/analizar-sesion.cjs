@@ -64,7 +64,12 @@ function analyze(doc) {
     const f = doc.frames, n = f.t.length, dt = doc.sampleMs / 1000;
     const res = { id: doc.id, song: doc.song, startedAt: doc.startedAt, durationS: r(f.t[n - 1] / 1000), notas: [] };
 
-    const micM = f.mic.map(v => v ? midi(v) : null);
+    // Filtro de ruido: con volumen bajo el detector devuelve basura (≈70 Hz en el borde de la
+    // banda o >1 kHz). Solo se cuenta como voz lo que tiene volumen y frecuencia plausibles.
+    const RMS_MIN = 0.015, F_MIN = 75, F_MAX = 1000;
+    const noisy = f.mic.filter((v, i) => v && !(f.rms[i] >= RMS_MIN && v > F_MIN && v < F_MAX)).length;
+    const micM = f.mic.map((v, i) => v && f.rms[i] >= RMS_MIN && v > F_MIN && v < F_MAX ? midi(v) : null);
+    if (noisy * dt >= 2) res.notas.push(`Se descartaron ${r(noisy * dt, 1)} s de lecturas de ruido del micrófono (volumen bajo o frecuencia imposible).`);
     const songM = f.song.map(v => v ? midi(v) : null);
     const voicedIdx = micM.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
     res.vozS = r(voicedIdx.length * dt, 1);
