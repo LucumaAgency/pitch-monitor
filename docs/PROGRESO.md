@@ -56,6 +56,14 @@ débil, sobre todo con autoGainControl off) y 0.01 para la canción.
 En `startMicrophone` se hace `audioContext.resume()` (en móvil/iOS el contexto arranca
 suspendido y si no, el micrófono no entrega audio → "Tu Nota" quedaba en `--`).
 
+**Filtro de ruido (2026-12-03):** la primera sesión real mostró que en los silencios el
+detector inventaba notas (~70 Hz en el borde de la banda y >1 kHz por la interpolación).
+Ahora `improvedAutocorrelate` rechaza: máximos pegados al borde de la banda, claridad
+(autocorrelación normalizada en el período) menor a `micMinClarity` 0.65 / `songMinClarity`
+0.5, interpolación de más de ±1 muestra y frecuencias fuera de 70–1200 Hz. Prueba sintética:
+falsos positivos con ruido 157/160 → 0/160, voces detectadas 72/72 en ambos.
+El análisis (`tools/analizar-sesion.cjs`) además ignora lecturas con rms < 0.015.
+
 ### Gráfico de pitch en el tiempo (referencia: `siren.jpg`)
 Canvas `#waveformCanvas` (720px de alto, fondo oscuro):
 - Eje Y = notas en escala logarítmica, **rango FIJO C2–C6** (no se auto-escala; se probó

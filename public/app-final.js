@@ -27,6 +27,9 @@ class FinalPitchMonitor {
         // Rango de detección de pitch (Hz)
         this.detectMinFreq = 70;
         this.detectMaxFreq = 1200;
+        // Claridad mínima de la autocorrelación (0..1) para aceptar una nota
+        this.micMinClarity = 0.65;
+        this.songMinClarity = 0.5;
 
         // Grabación de sesión (para análisis posterior)
         this.session = null;          // sesión grabándose
@@ -831,14 +834,16 @@ class FinalPitchMonitor {
             return -1;
         }
 
-        // Usar autocorrelación mejorada para detección rápida
-        return this.improvedAutocorrelate(buffer, this.audioContext.sampleRate);
+        // Claridad mínima (qué tan periódica es la señal): la voz pasa holgada,
+        // el ruido de fondo no. La canción (polifónica) usa un umbral más bajo.
+        const minClarity = source === 'mic' ? this.micMinClarity : this.songMinClarity;
+        return this.improvedAutocorrelate(buffer, this.audioContext.sampleRate, minClarity);
     }
     
     // Autocorrelación (basada en cwilso/PitchDetect): salta el pico de lag 0
     // para evitar errores de octava, busca dentro del rango de frecuencia
     // válido y refina con interpolación parabólica.
-    improvedAutocorrelate(buffer, sampleRate) {
+    improvedAutocorrelate(buffer, sampleRate, minClarity = 0) {
         const SIZE = buffer.length;
 
         // Recortar silencio en los bordes para mejorar la correlación
@@ -877,14 +882,25 @@ class FinalPitchMonitor {
         }
         if (maxpos <= 0 || maxval <= 0) return -1;
 
-        // Interpolación parabólica para afinar el período
+        // Máximo pegado al borde de la banda = no hay un período real (típico del ruido,
+        // que daba lecturas falsas de ~70 Hz)
+        if (maxpos <= minLag || maxpos >= maxLag - 1) return -1;
+
+        // Claridad: correlación en el período, normalizada por la energía (0..1)
+        const clarity = (maxval / (n - maxpos)) / (c[0] / n);
+        if (clarity < minClarity) return -1;
+
+        // Interpolación parabólica para afinar el período. El ajuste se limita a ±1
+        // muestra: con una curva casi plana se disparaba (lecturas falsas de >1 kHz).
         let T0 = maxpos;
         const x1 = c[T0 - 1] || 0, x2 = c[T0], x3 = c[T0 + 1] || 0;
         const a = (x1 + x3 - 2 * x2) / 2;
         const b = (x3 - x1) / 2;
-        if (a) T0 = T0 - b / (2 * a);
+        if (a) T0 = T0 - Math.max(-1, Math.min(1, b / (2 * a)));
 
-        return sampleRate / T0;
+        const freq = sampleRate / T0;
+        if (freq < this.detectMinFreq || freq > this.detectMaxFreq) return -1;
+        return freq;
     }
     
     frequencyToNote(frequency) {
