@@ -57,6 +57,9 @@ medidos con `tools/analizar-sesion.cjs` + scripts aparte por tramos de 10 s.
 
 - The Weeknd: Starboy (la más accesible; tono original) y Die For You (medio-alta, probablemente
   bajarla 3–4 st; buena para practicar el cambio de registro).
+- John Mayer: Slow Dancing in a Burning Room (registro medio, probablemente tono original).
+- Coldplay: The Scientist (estrofas en zona cómoda, coro en falsete para practicar).
+- Avenged Sevenfold: So Far Away (coro sube; no forzar la voz rasposa).
 - Otras sugeridas para probar: Come Together (Beatles), Matilda y As It Was (Harry Styles).
 
 ## Pendientes de la app (decididos hoy)
