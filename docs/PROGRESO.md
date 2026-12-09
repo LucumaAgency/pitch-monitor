@@ -114,9 +114,20 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - Limitaciones: la nota de la canción sale de un MP3 polifónico (ruidosa); con 20 muestras/s y
   ventana de 85 ms el vibrato es orientativo; sin audífonos el micrófono capta la canción.
 
+## Feedback de canto (bitácora)
+- 2026-12-08: 5 sesiones (Arctic Monkeys ×2, Amigos Invisibles, William Luna, Harry Styles),
+  rango vocal, passaggio ~D4, repertorio y ejercicios → `docs/feedback-canto-2026-12-08.md`
+  (también en Lucuma Proyectos, proyecto Pitch Monitor, doc "Feedback de canto (8-dic-2026)").
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
 - Notas fuera de C2–C6 se "aplastan" contra el borde del gráfico.
 - Limpiar los ~9 servidores de respaldo muertos.
 - La detección sobre música polifónica sigue la melodía dominante, no es perfecta.
+- (2026-12-09) `analizar-sesion.cjs`: opción para ignorar lo que la pista tenga por encima
+  (o debajo) de una nota, p. ej. `--techo D4`, para canciones cuyos agudos son de un corista
+  (caso "Do I Wanna Know?": el F#4 es el coro del baterista; sin filtrar daba 18% ±50c y
+  sesgo −58c, filtrando <D4 da 20% y +20c). Hoy se hizo a mano con un script aparte.
+- (2026-12-08) Ajuste de tono ± semitonos (pista + comparación) para cantar canciones bajadas
+  (Sanz, William Luna, Falling…). Propuesto; el usuario dijo "todavía no".
