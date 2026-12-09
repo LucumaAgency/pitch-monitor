@@ -53,6 +53,12 @@ medidos con `tools/analizar-sesion.cjs` + scripts aparte por tramos de 10 s.
 - Bajar 2–5 st: Alejandro Sanz, Lasso, William Luna, Falling, Adore You, Golden, Sign of the Times,
   Lights Up, Kiwi; Panic! at the Disco casi todo. Los Mesoneros: coros altos.
 
+## Canciones por grabar (pendiente)
+
+- The Weeknd: Starboy (la más accesible; tono original) y Die For You (medio-alta, probablemente
+  bajarla 3–4 st; buena para practicar el cambio de registro).
+- Otras sugeridas para probar: Come Together (Beatles), Matilda y As It Was (Harry Styles).
+
 ## Pendientes de la app (decididos hoy)
 
 - Filtro de techo de nota en el análisis (coros de otra voz): en PROGRESO.md.
