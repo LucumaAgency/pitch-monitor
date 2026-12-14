@@ -181,6 +181,11 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   sesgo +95c (11-dic +48c; E3 +135c, D3 +274c). B3 −122c, C4 3%. Pista <C3 sigue siendo ruido (E2 1%).
   Sin cansancio (18% primer y último tercio). 50% notas largas se caen.
 
+- 2026-12-14: 20261214-154741-3e8d70, Niñachay (William Luna, 2ª vez, tono original), 102 s de voz. 19% ±50c
+  (9-dic: 13%), sesgo −139c. Rango usado sube a G#3–F4 (9-dic: F#3–D#4). Pista D4+ 12% (9-dic: 2%), 6,9 s
+  afinados en la octava real (antes 0,4 s), casi todo en D4–E4; F#4–A4 ~3 st bajo. Bajo D4 32% (A#3/B3
+  43–45%). Mejores tramos 4:00–4:10 44%, 0:50–1:00 42%; 2:30–3:30 casi 0%. 58% notas largas se caen.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
