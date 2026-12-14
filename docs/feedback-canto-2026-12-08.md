@@ -53,6 +53,41 @@ medidos con `tools/analizar-sesion.cjs` + scripts aparte por tramos de 10 s.
 - Bajar 2–5 st: Alejandro Sanz, Lasso, William Luna, Falling, Adore You, Golden, Sign of the Times,
   Lights Up, Kiwi; Panic! at the Disco casi todo. Los Mesoneros: coros altos.
 
+## Repertorio sugerido 14-dic (a partir del registro)
+
+Criterio: rinde en pista C3–B3, se queda bajo desde C4, passaggio ~D4, ya alcanza E4–F4 (bajo).
+Para afinar: centro ≤ A3 y techo ≤ C#4. Para passaggio: techo D4–E4, al final de la sesión.
+Rangos estimados por cómo suelen cantarse, NO medidos: la primera grabación lo confirma.
+Buscar versiones acapella / vocals only; si traen coros o instrumentos, analizar con `--techo`.
+
+Para afinar (zona cómoda):
+- Stand By Me (Ben E. King): melodía simple, notas largas.
+- Ain't No Sunshine (Bill Withers): lenta, frases cortas.
+- Can't Help Falling in Love (Elvis): notas sostenidas, barítono.
+- Los caminos de la vida (Vicentico): grave y hablada.
+- Todo se transforma (Jorge Drexler): voz suave, trabajar ataque.
+- Wonderwall (Oasis): casi toda A3–C#4, justo el borde.
+- Love Will Tear Us Apart (Joy Division): grave y monótona.
+- Mad World (Gary Jules): lenta, rango corto.
+- Perfect Day (Lou Reed): grave, frases largas.
+- Knockin' on Heaven's Door (Bob Dylan): pocas notas, muy repetitiva.
+- People Are Strange (The Doors): más media que Riders on the Storm.
+- Ojalá (Silvio Rodríguez): media-grave, melodía clara.
+- La flaca (Jarabe de Palo): media, cómoda.
+
+Para trabajar lo grave (donde hoy canta alto):
+- Hurt (Johnny Cash): muy grave y lenta.
+- I Need My Girl / Bloodbuzz Ohio (The National): barítono, centro bajo A3.
+- 19 días y 500 noches (Sabina): grave y hablada.
+- Heathens (twenty one pilots): estrofas graves.
+- Infinito (Bunbury): barítono, estrofas graves.
+
+Para empujar el passaggio (D4–E4, como ejercicio):
+- Just Breathe (Pearl Jam): cómoda con subidas puntuales.
+- Lamento boliviano (Enanitos Verdes): coro en D4–E4.
+- Space Oddity (David Bowie): estrofas cómodas, subidas al D4–E4.
+- Man on the Moon (R.E.M.): misma voz que Losing My Religion (23%); el coro sube.
+
 ## Canciones por grabar (pendiente)
 
 - The Weeknd: Starboy (la más accesible; tono original) y Die For You (medio-alta, probablemente
