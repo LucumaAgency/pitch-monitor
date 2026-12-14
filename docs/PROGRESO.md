@@ -114,6 +114,16 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - Limitaciones: la nota de la canción sale de un MP3 polifónico (ruidosa); con 20 muestras/s y
   ventana de 85 ms el vibrato es orientativo; sin audífonos el micrófono capta la canción.
 
+## Letra al lado del gráfico (2026-12-14)
+- Panel "📝 Letra" a la derecha del canvas (debajo en <900px). Clase `LyricsPanel` al final de
+  `app-final.js`; `setSong(nombre, audio)` se llama desde `setupAudioAnalysisFromFile`.
+- Se guarda en localStorage (`pitchmonitor.lyrics`), clave = nombre del archivo sin extensión en
+  minúsculas: vale por navegador y por nombre exacto del MP3. Formato interno = LRC.
+- Editar: pegar texto plano o LRC (`[mm:ss.xx] texto`). Sincronizar: arranca la pista desde 0 y se
+  pulsa Espacio/Enter al empezar cada línea (Retroceso deshace; resta 0,15 s de reacción).
+- Con tiempos: resalta la línea actual, auto-scroll, clic en una línea salta a ese punto.
+  Líneas entre paréntesis = coros (cursiva rojiza).
+
 ## Feedback de canto (bitácora)
 - 2026-12-08: 5 sesiones (Arctic Monkeys ×2, Amigos Invisibles, William Luna, Harry Styles),
   rango vocal, passaggio ~D4, repertorio y ejercicios → `docs/feedback-canto-2026-12-08.md`

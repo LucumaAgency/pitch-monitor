@@ -95,6 +95,7 @@ class FinalPitchMonitor {
 
             // Canción nueva: si se estaba grabando, la sesión se detiene (queda para guardar)
             this.songName = file.name;
+            if (window.lyricsPanel) window.lyricsPanel.setSong(file.name, null);
             if (this.session) this.stopRecording('song-change');
 
             this.videoAudioElement = new Audio();
@@ -143,6 +144,8 @@ class FinalPitchMonitor {
             this.videoAudioElement.addEventListener('ended', () => {
                 if (this.session) this.stopRecording('song-ended');
             });
+
+            if (window.lyricsPanel) window.lyricsPanel.setSong(file.name, this.videoAudioElement);
 
             this.videoAudioElement.play().catch(() => {});
             this.updateStatus('Canción lista. Reproduce el audio y canta para comparar.', 'success');
@@ -1028,10 +1031,226 @@ class FinalPitchMonitor {
 let pitchMonitor;
 
 window.addEventListener('DOMContentLoaded', () => {
+    window.lyricsPanel = new LyricsPanel();
     pitchMonitor = new FinalPitchMonitor();
     console.log('Pitch Monitor inicializado');
 });
 
 function onYouTubeIframeAPIReady() {
     console.log('YouTube API lista');
+}
+
+// ---------------------------------------------------------------------------
+// Letra al lado del gráfico. Se guarda en localStorage por nombre de archivo.
+// Sin tiempos se muestra completa; con tiempos (LRC o marcados con Espacio
+// mientras suena) resalta la línea actual y hace scroll solo.
+// Líneas entre paréntesis = coros / segunda voz (se ven en otro color).
+// ---------------------------------------------------------------------------
+class LyricsPanel {
+    constructor() {
+        this.storeKey = 'pitchmonitor.lyrics';
+        this.song = null;
+        this.audio = null;
+        this.lines = [];          // { text, time (s) | null, gap, bg }
+        this.syncing = false;
+        this.syncIndex = 0;       // próxima línea a marcar
+        this.currentIndex = -1;
+        this.rafId = null;
+        this.$ = (id) => document.getElementById(id);
+        const on = (id, fn) => { const el = this.$(id); if (el) el.addEventListener('click', fn); };
+        on('lyricsEdit', () => this.openEditor());
+        on('lyricsSave', () => this.saveEditor());
+        on('lyricsCancel', () => this.closeEditor());
+        on('lyricsClearTimes', () => this.clearTimes());
+        on('lyricsSync', () => this.startSync());
+        on('lyricsSyncDone', () => this.stopSync());
+        on('lyricsMark', () => this.mark());
+        on('lyricsUndo', () => this.undoMark());
+        this.$('lyricsView').addEventListener('click', (e) => {
+            const el = e.target.closest('.ly.timed');
+            if (el && this.audio && !this.syncing) {
+                this.audio.currentTime = Math.max(0, this.lines[+el.dataset.i].time - 0.3);
+                this.audio.play().catch(() => {});
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (!this.syncing) return;
+            const tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'textarea' || tag === 'input') return;
+            if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); this.mark(); }
+            else if (e.key === 'Backspace') { e.preventDefault(); this.undoMark(); }
+        });
+        this.render();
+    }
+
+    // ---- almacenamiento ----
+    loadAll() { try { return JSON.parse(localStorage.getItem(this.storeKey)) || {}; } catch (e) { return {}; } }
+    saveAll(all) { try { localStorage.setItem(this.storeKey, JSON.stringify(all)); } catch (e) { /* lleno o bloqueado */ } }
+    keyFor(name) { return (name || '').replace(/\.[a-z0-9]{2,4}$/i, '').trim().toLowerCase(); }
+    persist() {
+        if (!this.song) return;
+        const all = this.loadAll();
+        if (this.lines.some(l => !l.gap)) all[this.keyFor(this.song)] = { lrc: this.toText(), updated: Date.now() };
+        else delete all[this.keyFor(this.song)];
+        this.saveAll(all);
+    }
+
+    setSong(name, audio) {
+        if (this.syncing) this.stopSync();
+        if (name !== this.song) {
+            this.song = name;
+            const saved = this.loadAll()[this.keyFor(name)];
+            this.lines = saved ? this.parse(saved.lrc) : [];
+            this.currentIndex = -1;
+            this.closeEditor();
+        }
+        if (audio && audio !== this.audio) {
+            this.audio = audio;
+            ['play', 'seeked'].forEach(ev => audio.addEventListener(ev, () => this.loop()));
+        }
+        this.render();
+    }
+
+    // ---- formato: texto plano o LRC ----
+    parse(text) {
+        const lines = [];
+        for (const raw of String(text).replace(/\r/g, '').split('\n')) {
+            let line = raw.trim(), time = null;
+            const m = line.match(/^\[(\d{1,2}):(\d{1,2}(?:[.:]\d{1,3})?)\]\s*/);
+            if (m) { time = (+m[1]) * 60 + parseFloat(m[2].replace(':', '.')); line = line.slice(m[0].length).trim(); }
+            else if (/^\[[a-z]+:.*\]$/i.test(line)) continue; // etiquetas LRC [ar:], [ti:]...
+            if (!line) { if (lines.length && !lines[lines.length - 1].gap) lines.push({ gap: true }); continue; }
+            lines.push({ text: line, time, gap: false, bg: /^\(.*\)$/.test(line) });
+        }
+        while (lines.length && lines[lines.length - 1].gap) lines.pop();
+        return lines;
+    }
+    fmt(t) {
+        const m = Math.floor(t / 60), s = t - m * 60;
+        return `${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`;
+    }
+    toText() {
+        return this.lines.map(l => l.gap ? '' : (l.time != null ? `[${this.fmt(l.time)}] ` : '') + l.text).join('\n');
+    }
+    hasTimes() { return this.lines.some(l => !l.gap && l.time != null); }
+
+    // ---- editor ----
+    openEditor() {
+        if (this.syncing) this.stopSync();
+        this.$('lyricsText').value = this.toText();
+        this.$('lyricsEditor').hidden = false;
+        this.$('lyricsText').focus();
+    }
+    closeEditor() { this.$('lyricsEditor').hidden = true; }
+    saveEditor() {
+        this.lines = this.parse(this.$('lyricsText').value);
+        this.currentIndex = -1;
+        this.persist();
+        this.closeEditor();
+        this.render();
+    }
+    clearTimes() {
+        if (!confirm('¿Quitar todos los tiempos de esta letra?')) return;
+        this.lines = this.parse(this.$('lyricsText').value);
+        this.lines.forEach(l => { if (!l.gap) l.time = null; });
+        this.$('lyricsText').value = this.toText();
+    }
+
+    // ---- sincronizar marcando con Espacio ----
+    textIdx() { return this.lines.map((l, i) => l.gap ? -1 : i).filter(i => i >= 0); }
+    startSync() {
+        if (!this.audio || !this.lines.length) return;
+        if (this.hasTimes() && !confirm('Esta letra ya tiene tiempos. ¿Volver a marcarlos desde el inicio?')) return;
+        this.closeEditor();
+        this.lines.forEach(l => { if (!l.gap) l.time = null; });
+        this.syncing = true;
+        this.syncIndex = 0;
+        this.audio.currentTime = 0;
+        this.audio.play().catch(() => {});
+        this.$('lyricsSyncBar').hidden = false;
+        this.render();
+    }
+    mark() {
+        if (!this.syncing || !this.audio) return;
+        const idx = this.textIdx();
+        if (this.syncIndex >= idx.length) return;
+        this.lines[idx[this.syncIndex]].time = Math.max(0, this.audio.currentTime - 0.15); // ~reacción
+        this.syncIndex++;
+        if (this.syncIndex >= idx.length) { this.stopSync(); return; }
+        this.render();
+    }
+    undoMark() {
+        if (!this.syncing || this.syncIndex === 0) return;
+        this.syncIndex--;
+        const line = this.lines[this.textIdx()[this.syncIndex]];
+        if (this.audio && line.time != null) this.audio.currentTime = Math.max(0, line.time - 2);
+        line.time = null;
+        this.render();
+    }
+    stopSync() {
+        this.syncing = false;
+        this.$('lyricsSyncBar').hidden = true;
+        this.persist();
+        this.render();
+    }
+
+    // ---- seguimiento ----
+    indexAt(t) {
+        let found = -1;
+        this.lines.forEach((l, i) => { if (!l.gap && l.time != null && l.time <= t) found = i; });
+        return found;
+    }
+    loop() {
+        if (this.rafId) return;
+        const tick = () => {
+            this.rafId = null;
+            if (!this.audio) return;
+            if (!this.syncing && this.hasTimes()) {
+                const i = this.indexAt(this.audio.currentTime);
+                if (i !== this.currentIndex) { this.currentIndex = i; this.highlight(); }
+            }
+            if (!this.audio.paused) this.rafId = requestAnimationFrame(tick);
+        };
+        this.rafId = requestAnimationFrame(tick);
+    }
+    highlight() {
+        const view = this.$('lyricsView');
+        const target = this.syncing ? this.textIdx()[this.syncIndex] : this.currentIndex;
+        view.querySelectorAll('.ly').forEach(el => {
+            const i = +el.dataset.i;
+            el.classList.toggle('current', !this.syncing && i === this.currentIndex);
+            el.classList.toggle('past', !this.syncing && this.currentIndex >= 0 && i < this.currentIndex);
+            el.classList.toggle('next-mark', this.syncing && i === target);
+        });
+        const el = target != null && target >= 0 ? view.querySelector(`.ly[data-i="${target}"]`) : null;
+        if (el) view.scrollTop = el.offsetTop - view.clientHeight / 2 + el.offsetHeight / 2;
+        else if (!this.syncing && this.currentIndex < 0) view.scrollTop = 0;
+    }
+
+    render() {
+        const view = this.$('lyricsView');
+        const syncBtn = this.$('lyricsSync');
+        if (syncBtn) {
+            syncBtn.disabled = !(this.audio && this.lines.length);
+            syncBtn.textContent = this.hasTimes() ? 'Re-sincronizar' : 'Sincronizar';
+        }
+        if (!this.lines.length) {
+            view.innerHTML = `<p class="lyrics-empty">${this.song
+                ? 'Esta canción no tiene letra todavía. Pulsa <b>Editar</b> y pégala.'
+                : 'Carga una canción y pulsa <b>Editar</b> para pegar su letra. Se guarda en este navegador, asociada al archivo.'}</p>`;
+            return;
+        }
+        const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const showTimes = this.syncing;
+        view.innerHTML = this.lines.map((l, i) => l.gap
+            ? `<div class="ly gap" data-i="${i}"></div>`
+            : `<div class="ly${l.bg ? ' bg' : ''}${l.time != null ? ' timed' : ''}" data-i="${i}">` +
+              (showTimes && l.time != null ? `<span class="t">${this.fmt(l.time)}</span>` : '') + `${esc(l.text)}</div>`
+        ).join('');
+        if (this.syncing) {
+            const total = this.textIdx().length;
+            this.$('lyricsSyncInfo').innerHTML = `Línea ${Math.min(this.syncIndex + 1, total)} de ${total}: pulsa <b>Espacio</b> justo cuando empiece (Retroceso = atrás)`;
+        }
+        this.highlight();
+    }
 }

@@ -134,6 +134,47 @@
             display: block;
         }
 
+
+        .visualizer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+        .graph-col { min-width: 0; }
+        .lyrics-panel { display: flex; flex-direction: column; min-width: 0; }
+        .lyrics-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .lyrics-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+        .lyrics-panel button.mini { width: auto; padding: 6px 10px; font-size: 0.85em; margin: 0; }
+        .lyrics-syncbar {
+            background: #fff4e0; border-radius: 8px; padding: 8px 10px; margin-top: 10px;
+            font-size: 0.85em; color: #7a5200; display: flex; flex-direction: column; gap: 6px;
+        }
+        .lyrics-syncbar[hidden], .lyrics-editor[hidden] { display: none; }
+        .lyrics-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        .lyrics-editor textarea {
+            height: 560px; width: 100%; resize: vertical; font: 13px/1.5 monospace;
+            border: 1px solid #ddd; border-radius: 8px; padding: 10px; box-sizing: border-box;
+        }
+        .lyrics-view {
+            margin: 10px 0; height: 720px; overflow-y: auto; background: #2b2b2b; border-radius: 8px;
+            padding: 16px 14px; box-sizing: border-box; scroll-behavior: smooth; position: relative;
+        }
+        .lyrics-editor:not([hidden]) + .lyrics-view { display: none; }
+        .lyrics-view .ly {
+            color: rgba(255,255,255,0.55); font-size: 15px; line-height: 1.45; padding: 3px 6px;
+            border-radius: 6px; transition: color .2s, background .2s;
+        }
+        .lyrics-view .ly.timed { cursor: pointer; }
+        .lyrics-view .ly.timed:hover { background: rgba(255,255,255,0.06); }
+        .lyrics-view .ly.bg { font-style: italic; color: rgba(224,83,61,0.6); }
+        .lyrics-view .ly.gap { height: 14px; padding: 0; }
+        .lyrics-view .ly.past { color: rgba(255,255,255,0.32); }
+        .lyrics-view .ly.current { color: #fff; font-weight: 700; background: rgba(51,193,255,0.18); }
+        .lyrics-view .ly.next-mark { outline: 1px dashed #ffb347; color: #ffd9a0; }
+        .lyrics-view .ly .t { font: 11px monospace; color: rgba(255,255,255,0.3); margin-right: 6px; }
+        .lyrics-empty { color: rgba(255,255,255,0.6); font-size: 0.9em; }
+        @media (max-width: 900px) {
+            .visualizer-grid { grid-template-columns: 1fr; }
+            .lyrics-view { height: 320px; }
+            .lyrics-editor textarea { height: 300px; }
+        }
+
         .graph-legend {
             display: flex;
             gap: 20px;
@@ -311,11 +352,43 @@
         </div>
         
         <div class="visualizer">
-            <h3>📊 Pitch en el tiempo</h3>
-            <canvas id="waveformCanvas"></canvas>
-            <div class="graph-legend">
-                <span><i class="legend-dot" style="background:#33c1ff"></i> Tu voz</span>
-                <span><i class="legend-dot" style="background:#e0533d"></i> La canción</span>
+            <div class="visualizer-grid">
+                <div class="graph-col">
+                    <h3>📊 Pitch en el tiempo</h3>
+                    <canvas id="waveformCanvas"></canvas>
+                    <div class="graph-legend">
+                        <span><i class="legend-dot" style="background:#33c1ff"></i> Tu voz</span>
+                        <span><i class="legend-dot" style="background:#e0533d"></i> La canción</span>
+                    </div>
+                </div>
+                <aside class="lyrics-panel" id="lyricsPanel">
+                    <div class="lyrics-head">
+                        <h3>📝 Letra</h3>
+                        <div class="lyrics-tools">
+                            <button id="lyricsEdit" class="mini">Editar</button>
+                            <button id="lyricsSync" class="mini" disabled>Sincronizar</button>
+                        </div>
+                    </div>
+                    <div id="lyricsSyncBar" class="lyrics-syncbar" hidden>
+                        <span id="lyricsSyncInfo">Dale play y pulsa <b>Espacio</b> al empezar cada línea</span>
+                        <div class="lyrics-tools">
+                            <button id="lyricsUndo" class="mini secondary">↶ Atrás</button>
+                            <button id="lyricsMark" class="mini">Marcar ⏎</button>
+                            <button id="lyricsSyncDone" class="mini secondary">Listo</button>
+                        </div>
+                    </div>
+                    <div id="lyricsEditor" class="lyrics-editor" hidden>
+                        <textarea id="lyricsText" placeholder="Pega aquí la letra (una línea por verso). También acepta formato LRC: [01:23.45] texto"></textarea>
+                        <div class="lyrics-tools">
+                            <button id="lyricsSave" class="mini">Guardar</button>
+                            <button id="lyricsCancel" class="mini secondary">Cancelar</button>
+                            <button id="lyricsClearTimes" class="mini secondary">Quitar tiempos</button>
+                        </div>
+                    </div>
+                    <div id="lyricsView" class="lyrics-view">
+                        <p class="lyrics-empty">Carga una canción y pulsa <b>Editar</b> para pegar su letra. Se guarda en este navegador, asociada al archivo.</p>
+                    </div>
+                </aside>
             </div>
         </div>
         
