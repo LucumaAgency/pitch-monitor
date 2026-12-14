@@ -185,6 +185,9 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   (9-dic: 13%), sesgo −139c. Rango usado sube a G#3–F4 (9-dic: F#3–D#4). Pista D4+ 12% (9-dic: 2%), 6,9 s
   afinados en la octava real (antes 0,4 s), casi todo en D4–E4; F#4–A4 ~3 st bajo. Bajo D4 32% (A#3/B3
   43–45%). Mejores tramos 4:00–4:10 44%, 0:50–1:00 42%; 2:30–3:30 casi 0%. 58% notas largas se caen.
+  Corrección: 2:40–3:10 es la flauta (pista C#5–D5, el usuario no canta; no cuenta en el %). La pista F4+
+  puede ser flauta encima de la voz: sin ella 25% ±50c, sesgo −101c. El "A#" del micrófono en los silencios es
+  A#2 (~119 Hz = zumbido eléctrico de 120 Hz, 2×60 Hz), 13,9 s a volumen bajo, ya descartado por el análisis.
 
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
