@@ -175,6 +175,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   B3 sigue −109c; C4 19% (antes 10%), C#4 2%. Termina fuerte: último tercio 34%, 3:00–3:20 42–46%
   (mejor tramo de su historial en esta canción). Bache en 0:30–0:50 (5–16%). 35% notas largas se caen.
 
+- 2026-12-14: 20261214-153952-e13b14, So Far Away (A7X, 2ª vez), 169 s de voz. 18% ±50c (11-dic: 17%), sesgo +8c.
+  Coro D4+: 20% (11-dic: 5%); ~45% del tiempo lo canta en su octava y ~40% una octava abajo; afinados en
+  la octava real 1,3 s (antes 0,1 s): primeras notas reales arriba de D4. Estrofa grave sale alta: bajo F#3
+  sesgo +95c (11-dic +48c; E3 +135c, D3 +274c). B3 −122c, C4 3%. Pista <C3 sigue siendo ruido (E2 1%).
+  Sin cansancio (18% primer y último tercio). 50% notas largas se caen.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
