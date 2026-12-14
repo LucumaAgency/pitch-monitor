@@ -105,6 +105,7 @@ Tanda 3 (14-dic, mismos criterios, no medidas):
 - Coldplay: The Scientist (estrofas en zona cómoda, coro en falsete para practicar).
 - Avenged Sevenfold: So Far Away (coro sube; no forzar la voz rasposa).
 - Otras sugeridas para probar: Come Together (Beatles), Matilda y As It Was (Harry Styles).
+- Green Day: Boulevard of Broken Dreams (pedida 14-dic; passaggio: estrofa cómoda, coro a D4–E4).
 
 Estado 11-dic: Die For You grabada, demasiado alta (6%); Slow Dancing descartada por efectos en
 la voz (luego grabada: 17%); Drive grabada (13%, centro B3, alta); So Far Away grabada (17%, coro fuera de rango). Ver bitácora en PROGRESO.md.
