@@ -164,6 +164,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   Pista F#3–G#4, centro B3. C3–B3 23%; D4+ 12%, ahí canta ~C#4 (−2 st), G4/F#4 −3/−4 st.
   Solo 23% notas largas se caen; 56% no llega (mejor marca). Cansancio 21% → 15% (11ª sesión del día).
 
+- 2026-12-14: 20261214-151541-0af269, Do I Wanna Know? (3ª vez), 117 s de voz (33 s descartados por
+  ruido, el doble de lo habitual). 18% total, línea de Alex (pista <D4) 20% sesgo −56c: vuelve al
+  nivel del 9-dic (11-dic: 26%). C4–C#4 17% (−107c), D4+ 5% (−256c). Arranque en frío: 0:00–0:30 0%,
+  mejor tramo 1:00–2:00 26%. A#3/B3 siguen bien (24–26%). 54% de notas largas se caen (11-dic: 48%).
+  Primera sesión del día vs. la 10ª el 11-dic: calentar antes de grabar.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
