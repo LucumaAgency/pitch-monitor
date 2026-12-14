@@ -170,6 +170,11 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   mejor tramo 1:00–2:00 26%. A#3/B3 siguen bien (24–26%). 54% de notas largas se caen (11-dic: 48%).
   Primera sesión del día vs. la 10ª el 11-dic: calentar antes de grabar.
 
+- 2026-12-14: 20261214-153216-6bcf5b, No pensé que era amor (PSV), 87 s de voz. 25% ±50c (11-dic: 26%),
+  sesgo −29c. Lo grave mejora: D3–F3 29–32% (11-dic 20–38%, antes cantaba alto +60/+100c, hoy +25/+70c).
+  B3 sigue −109c; C4 19% (antes 10%), C#4 2%. Termina fuerte: último tercio 34%, 3:00–3:20 42–46%
+  (mejor tramo de su historial en esta canción). Bache en 0:30–0:50 (5–16%). 35% notas largas se caen.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
