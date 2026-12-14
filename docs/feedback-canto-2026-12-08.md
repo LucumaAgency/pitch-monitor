@@ -88,6 +88,15 @@ Para empujar el passaggio (D4–E4, como ejercicio):
 - Space Oddity (David Bowie): estrofas cómodas, subidas al D4–E4.
 - Man on the Moon (R.E.M.): misma voz que Losing My Religion (23%); el coro sube.
 
+Tanda 3 (14-dic, mismos criterios, no medidas):
+- Afinar: Budapest (George Ezra), Bitter Sweet Symphony (The Verve), Wish You Were Here (Pink Floyd),
+  Sultans of Swing (Dire Straits), Fly Me to the Moon (Sinatra), Lobo hombre en París (La Unión),
+  La chica de ayer (Nacha Pop).
+- Grave: Hallelujah (versión Leonard Cohen), Into My Arms (Nick Cave), Ring of Fire (Johnny Cash),
+  Cadillac solitario (Loquillo).
+- Passaggio: Boulevard of Broken Dreams (Green Day), The Man Who Sold the World (Nirvana Unplugged),
+  Shotgun (George Ezra), Un vestido y un amor (Fito Páez).
+
 ## Canciones por grabar (pendiente)
 
 - The Weeknd: Starboy (la más accesible; tono original) y Die For You (medio-alta, probablemente
