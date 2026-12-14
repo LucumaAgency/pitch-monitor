@@ -124,6 +124,13 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - Con tiempos: resalta la línea actual, auto-scroll, clic en una línea salta a ese punto.
   Líneas entre paréntesis = coros (cursiva rojiza).
 
+## Filtro de pista y umbral del micrófono (2026-12-14)
+- `analizar-sesion.cjs --techo F4` / `--piso C3` (también `--techo=F4`, vale en `--historial`): la pista
+  fuera de [piso, techo) no se compara. Para coros de otra voz (Do I Wanna Know? `--techo D4`), flauta
+  (Niñachay `--techo F4`) o ruido grave de pista (So Far Away `--piso C3`). El reporte lo indica en NOTA.
+- Frontend: umbral RMS del micrófono 0.005 → 0.012. Con 0.005 el zumbido eléctrico de ~120 Hz (A#2/B2)
+  se dibujaba en los silencios; cantando el RMS va de ~0.02 a 0.05. El análisis ya usaba 0.015.
+
 ## Feedback de canto (bitácora)
 - 2026-12-08: 5 sesiones (Arctic Monkeys ×2, Amigos Invisibles, William Luna, Harry Styles),
   rango vocal, passaggio ~D4, repertorio y ejercicios → `docs/feedback-canto-2026-12-08.md`
@@ -195,9 +202,5 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - Notas fuera de C2–C6 se "aplastan" contra el borde del gráfico.
 - Limpiar los ~9 servidores de respaldo muertos.
 - La detección sobre música polifónica sigue la melodía dominante, no es perfecta.
-- (2026-12-09) `analizar-sesion.cjs`: opción para ignorar lo que la pista tenga por encima
-  (o debajo) de una nota, p. ej. `--techo D4`, para canciones cuyos agudos son de un corista
-  (caso "Do I Wanna Know?": el F#4 es el coro del baterista; sin filtrar daba 18% ±50c y
-  sesgo −58c, filtrando <D4 da 20% y +20c). Hoy se hizo a mano con un script aparte.
 - (2026-12-08) Ajuste de tono ± semitonos (pista + comparación) para cantar canciones bajadas
   (Sanz, William Luna, Falling…). Propuesto; el usuario dijo "todavía no".

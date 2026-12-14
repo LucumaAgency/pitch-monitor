@@ -832,7 +832,9 @@ class FinalPitchMonitor {
 
         // Umbral de ruido. El micrófono (sobre todo con autoGainControl off)
         // suele dar señal más débil que un MP3, así que usa un piso más bajo.
-        const noiseFloor = source === 'mic' ? 0.005 : 0.01;
+        // Mic 0.012: con 0.005 el zumbido eléctrico (~120 Hz = A#2/B2) se dibujaba en los silencios;
+        // cantando el volumen va de ~0.02 a 0.05.
+        const noiseFloor = source === 'mic' ? 0.012 : 0.01;
         if (rms < noiseFloor) {
             return -1;
         }

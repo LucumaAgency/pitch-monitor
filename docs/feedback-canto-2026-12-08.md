@@ -67,5 +67,5 @@ la voz (luego grabada: 17%); Drive grabada (13%, centro B3, alta); So Far Away g
 
 ## Pendientes de la app (decididos hoy)
 
-- Filtro de techo de nota en el análisis (coros de otra voz): en PROGRESO.md.
+- Filtro de techo de nota en el análisis: HECHO 14-dic (`--techo` / `--piso`).
 - Ajuste de tono (± semitonos en pista y comparación): propuesto, el usuario dijo "todavía no".

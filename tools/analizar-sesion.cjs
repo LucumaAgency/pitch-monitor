@@ -9,6 +9,8 @@
  *   node tools/analizar-sesion.cjs --lista [N]     → lista de las últimas N sesiones
  *   node tools/analizar-sesion.cjs --historial [N] → métricas clave de las últimas N (progreso)
  *   Agrega --json para salida en JSON.
+ *   --techo F4  → ignora lo que la pista tenga en F4 o más arriba (coros de otra voz, flauta...)
+ *   --piso C3   → ignora lo que la pista tenga por debajo de C3 (ruido grave de la pista)
  *
  * Credenciales: ~/.pitchmonitor.env con
  *   PITCH_URL=https://pitchmonitor.pruebalucuma.site
@@ -60,7 +62,15 @@ function runs(n, pred) {
     return out;
 }
 
-function analyze(doc) {
+// "F4", "C#3", "Bb3" → número MIDI
+function parseNote(txt) {
+    const m = String(txt || '').trim().match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+    if (!m) throw new Error(`Nota no válida: "${txt}" (usa por ejemplo F4, C#3, Bb3)`);
+    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+    return base + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12;
+}
+
+function analyze(doc, opts = {}) {
     const f = doc.frames, n = f.t.length, dt = doc.sampleMs / 1000;
     const res = { id: doc.id, song: doc.song, startedAt: doc.startedAt, durationS: r(f.t[n - 1] / 1000), notas: [] };
 
@@ -70,7 +80,19 @@ function analyze(doc) {
     const noisy = f.mic.filter((v, i) => v && !(f.rms[i] >= RMS_MIN && v > F_MIN && v < F_MAX)).length;
     const micM = f.mic.map((v, i) => v && f.rms[i] >= RMS_MIN && v > F_MIN && v < F_MAX ? midi(v) : null);
     if (noisy * dt >= 2) res.notas.push(`Se descartaron ${r(noisy * dt, 1)} s de lecturas de ruido del micrófono (volumen bajo o frecuencia imposible).`);
-    const songM = f.song.map(v => v ? midi(v) : null);
+    let songM = f.song.map(v => v ? midi(v) : null);
+    // Filtro de la pista: fuera de [piso, techo) no se compara (otra voz, instrumento, ruido)
+    if (opts.techo != null || opts.piso != null) {
+        let cut = 0;
+        songM = songM.map(m => {
+            if (m === null) return null;
+            const nm = Math.round(m);
+            if ((opts.techo != null && nm >= opts.techo) || (opts.piso != null && nm < opts.piso)) { cut++; return null; }
+            return m;
+        });
+        res.filtro = { techo: opts.techo != null ? noteName(opts.techo) : null, piso: opts.piso != null ? noteName(opts.piso) : null, pistaIgnoradaS: r(cut * dt, 1) };
+        res.notas.push(`Filtro de pista: ${[res.filtro.piso && 'desde ' + res.filtro.piso, res.filtro.techo && 'por debajo de ' + res.filtro.techo].filter(Boolean).join(' y ')}; se ignoraron ${res.filtro.pistaIgnoradaS} s de pista.`);
+    }
     const voicedIdx = micM.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
     res.vozS = r(voicedIdx.length * dt, 1);
     if (voicedIdx.length < 20) { res.notas.push('Casi no hay voz detectada.'); return res; }
@@ -232,8 +254,14 @@ function printReport(a) {
 (async () => {
     const args = process.argv.slice(2);
     const asJson = args.includes('--json');
-    const pos = args.filter(x => !x.startsWith('--'));
+    const opts = {};
+    const pos = [];
     try {
+        for (let i = 0; i < args.length; i++) {
+            const m = args[i].match(/^--(techo|piso)(?:=(.*))?$/);
+            if (m) { opts[m[1]] = parseNote(m[2] !== undefined ? m[2] : args[++i]); continue; }
+            if (!args[i].startsWith('--')) pos.push(args[i]);
+        }
         if (args.includes('--lista')) {
             const list = await api(`/api/sessions?limit=${parseInt(pos[0]) || 20}`);
             if (asJson) return console.log(JSON.stringify(list, null, 2));
@@ -244,7 +272,7 @@ function printReport(a) {
             const list = await api(`/api/sessions?limit=${parseInt(pos[0]) || 10}`);
             const rows = [];
             for (const m of list.reverse()) {
-                const a = analyze(await api(`/api/sessions/${m.id}`));
+                const a = analyze(await api(`/api/sessions/${m.id}`), opts);
                 rows.push({ id: a.id, song: a.song, voz: a.vozS, dentro50: a.afinacion?.dentro50 ?? null, sesgo: a.afinacion?.sesgoCents ?? null,
                     ataqueMs: a.ataque?.msMediano ?? null, caida: a.sostenidas?.caidaMedianaCents ?? null, rango: a.rango ? `${a.rango.grave}-${a.rango.agudo}` : null });
             }
@@ -255,7 +283,7 @@ function printReport(a) {
         let doc;
         if (pos[0] && fs.existsSync(pos[0])) doc = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
         else doc = await api(`/api/sessions/${pos[0] || 'latest'}`);
-        const a = analyze(doc);
+        const a = analyze(doc, opts);
         if (asJson) console.log(JSON.stringify(a, null, 2)); else printReport(a);
     } catch (e) {
         console.error('Error:', e.message);
