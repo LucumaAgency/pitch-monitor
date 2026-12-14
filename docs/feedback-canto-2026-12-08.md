@@ -62,6 +62,9 @@ medidos con `tools/analizar-sesion.cjs` + scripts aparte por tramos de 10 s.
 - Avenged Sevenfold: So Far Away (coro sube; no forzar la voz rasposa).
 - Otras sugeridas para probar: Come Together (Beatles), Matilda y As It Was (Harry Styles).
 
+Estado 11-dic: Die For You grabada, demasiado alta (6%); Slow Dancing descartada por efectos en
+la voz (luego grabada: 17%); Drive grabada (13%, centro B3, alta); So Far Away grabada (17%, coro fuera de rango). Ver bitácora en PROGRESO.md.
+
 ## Pendientes de la app (decididos hoy)
 
 - Filtro de techo de nota en el análisis (coros de otra voz): en PROGRESO.md.

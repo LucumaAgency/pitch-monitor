@@ -118,6 +118,41 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - 2026-12-08: 5 sesiones (Arctic Monkeys ×2, Amigos Invisibles, William Luna, Harry Styles),
   rango vocal, passaggio ~D4, repertorio y ejercicios → `docs/feedback-canto-2026-12-08.md`
   (también en Lucuma Proyectos, proyecto Pitch Monitor, doc "Feedback de canto (8-dic-2026)").
+- 2026-12-11: 20261211-160349-28c1fc, No pensé que era amor (PSV), 77 s de voz. 26% ±50c (mejor
+  marca histórica; misma canción el 3-dic: 21%), sesgo −40c. Bajo C4 bien (G3 40%, F3 38%); en
+  C4–D4 de la pista canta ~2,3 st bajo (el 3-dic ~3,2 st): el passaggio sigue siendo el punto.
+  Notas largas: solo 22% se caen (antes 41–67%). Cansancio leve 27% → 21%. 61% de notas no llega.
+- 2026-12-11: 20261211-161522-1bbcfe, So Far Away (Avenged Sevenfold), 150 s de voz. 17% ±50c
+  (19% en la parte C3–C#4 de la pista). Pista E2–E4 con dobles voces/armonías (octava ok solo 76%,
+  lo <C3 es ruido de pista). Cuando la pista va a D4–E4 se queda en ~A#3 (5% afinado): coro
+  fuera de rango hoy → bajarla 2–3 st si se hace el ajuste de tono. Calienta: 15% → 20%;
+  mejores tramos al final (5:00–5:10 36%). 37% de notas largas se caen.
+- 2026-12-11: 20261211-162043-c4079c, Die For You (The Weeknd), 46 s de voz. 6% ±50c, sesgo −211c:
+  pista casi toda en D4+ (hasta B4); llegó hasta G4 pero ~2,5 st bajo. Demasiado alta en tono
+  original (descartada por ahora). Slow Dancing (John Mayer): el usuario dice que la voz tiene
+  mucho efecto (sí se grabó después, ver abajo).
+- 2026-12-11: 20261211-162945-fa62f3, Slow Dancing (John Mayer), 58 s de voz. 17% (19% en C3–B3,
+  sesgo 0). Buen inicio 23–27%, se cae a 7–10% tras 1:40 (último tercio 8%). C4+ ~2,5 st bajo.
+- 2026-12-11: 20261211-163316-20cf15, Drive (The Cars), 64 s de voz. 13%. Pista D#3–D#4, centro B3
+  (más alta de lo estimado; 40% en C4+). En C4+ se queda en ~C4 (−2,3 st); en lo grave canta alto
+  (+73c). 73% de notas largas se caen (peor marca).
+- Patrón 11-dic: "comprime" la melodía, en lo grave canta alto y en lo agudo bajo; las 5 sesiones
+  rinden 19% en pista C3–B3 y se hunden en C4+. Elegir canciones con centro ≤ A3 y techo ≤ C#4.
+- 2026-12-11: 20261211-163952-97b59a, Losing My Religion (R.E.M.), 110 s de voz. 23% (25% en
+  C3–B3). Pista F3–C4, centro A3 (cumple el criterio). C4 18% (mejor que en otras, 3–12%) aunque
+  sesgo −168c en C4 (23 s). Calienta: 16% → 30%, mejor tramo 3:30–3:40 44%. 65% notas largas se caen.
+- 2026-12-11: 20261211-164434-228df1, Riders on the Storm (The Doors), 60 s de voz. 17%, sesgo −101c.
+  Pista C#3–A3, centro E3 (más grave que su centro G#3): A3 y G3 ~2 st bajo. Ataque más rápido (50 ms).
+- Ranking al 11-dic (±50c): PSV 26/21/21%, Losing My Religion 23%, Two Ghosts 19%, Do I Wanna Know?
+  18% (20% filtrado), Fluorescent Adolescent/So Far Away/Slow Dancing/Riders 17%. Peores: Daylight 4%,
+  Saturno 5%, Die For You 6%, Flaca 8%.
+- 2026-12-11: 20261211-165018-cdb3d6, Do I Wanna Know? (2ª vez), 125 s de voz, sin cantar los coros
+  del baterista. 23% total (9-dic: 18%); solo línea de Alex (pista C3–C#4) 26% (9-dic: 19%), sesgo
+  −15c. C4–C#4 25% (antes 18%), la mejor marca en esa zona. Cansancio 26% → 19%. 48% notas largas se caen.
+  Ranking actualizado: Do I Wanna Know? 26% (línea de Alex) empata con PSV.
+- 2026-12-11: 20261211-165525-21d751, Saturno (Pablo Alborán), 102 s de voz. 19% (3-dic: 5% con 20 s).
+  Pista F#3–G#4, centro B3. C3–B3 23%; D4+ 12%, ahí canta ~C#4 (−2 st), G4/F#4 −3/−4 st.
+  Solo 23% notas largas se caen; 56% no llega (mejor marca). Cansancio 21% → 15% (11ª sesión del día).
 
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
