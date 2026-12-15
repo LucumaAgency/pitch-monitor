@@ -175,6 +175,41 @@
             .lyrics-editor textarea { height: 300px; }
         }
 
+        /* Ajustes para celular (15-dic-2026) */
+        .mobile-tip {
+            display: none; background: #fff4e0; color: #7a5200; border-radius: 8px;
+            padding: 10px 12px; font-size: 0.85em; line-height: 1.4; margin-bottom: 16px;
+        }
+        @media (pointer: coarse), (max-width: 640px) {
+            .mobile-tip { display: block; }
+        }
+        @media (max-width: 640px) {
+            body { padding: 8px; }
+            .container { padding: 16px; border-radius: 14px; }
+            h1 { font-size: 1.7em; margin-bottom: 16px; }
+            .visualizer { padding: 10px; }
+            #waveformCanvas { height: 540px; }
+            .controls { grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+            .controls > *, .session-buttons > *, .pitch-display > * { min-width: 0; }
+            .control-group, .session-panel, .video-container { padding: 14px; }
+            .session-panel { margin-bottom: 16px; }
+            .session-buttons button { font-size: 14px; padding: 10px 6px; }
+            #youtubePlayer:empty { display: none; }
+            .video-container:has(#youtubePlayer:empty):has(#audioFilePlayer:empty) { display: none; }
+            .video-controls { flex-wrap: wrap; }
+            .pt-level-dropdown, .pt-voice-dropdown { min-width: 0; width: 100%; }
+            /* Notas actuales pegadas abajo mientras se ve el gráfico */
+            .pitch-display {
+                position: sticky; bottom: 0; z-index: 5; gap: 8px; margin-top: 10px;
+                background: rgba(255,255,255,0.97); padding: 6px 0;
+                box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+            }
+            .pitch-box { padding: 6px; }
+            .pitch-box h3 { font-size: 0.8em; }
+            .note { font-size: 1.8em; min-height: 40px; }
+            .frequency { font-size: 0.85em; margin-top: 2px; }
+        }
+
         .graph-legend {
             display: flex;
             gap: 20px;
@@ -303,6 +338,11 @@
     <div class="container">
         <h1>🎵 Pitch Monitor</h1>
         
+        <div class="mobile-tip">
+            📱 <b>En el celular:</b> usa audífonos (mejor con cable; los Bluetooth tienen retraso), si no el micrófono capta la canción en vez de tu voz.
+            En iPhone, quita el modo silencio para que suene el MP3. La pantalla se mantiene encendida mientras el micrófono está activo.
+        </div>
+
         <div class="controls">
             <div class="control-group">
                 <h3>🎤 Micrófono</h3>
@@ -1416,6 +1456,6 @@
     </script>
 
     <script src="https://www.youtube.com/iframe_api"></script>
-    <script src="app-final.js?v=d7226ab123"></script>
+    <script src="app-final.js?v=2d1cd02d96"></script>
 </body>
 </html>

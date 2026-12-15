@@ -190,6 +190,7 @@ class FinalPitchMonitor {
             document.getElementById('startMic').disabled = true;
             document.getElementById('stopMic').disabled = false;
             
+            this.requestWakeLock();
             this.updateStatus('Micrófono activo. ¡Canta!', 'success');
             this.startMonitoring();
             return true;
@@ -201,7 +202,34 @@ class FinalPitchMonitor {
         }
     }
     
+    // Mantener la pantalla encendida mientras el micrófono está activo
+    // (en el celular la pantalla se apaga y corta el micrófono).
+    async requestWakeLock() {
+        if (!('wakeLock' in navigator) || this.wakeLock) return;
+        try {
+            this.wakeLock = await navigator.wakeLock.request('screen');
+            this.wakeLock.addEventListener('release', () => { this.wakeLock = null; });
+        } catch (e) {
+            console.warn('Wake Lock no disponible:', e && e.message);
+        }
+        if (!this.wakeLockListener) {
+            // El sistema suelta el bloqueo al cambiar de pestaña; se pide de nuevo al volver
+            this.wakeLockListener = () => {
+                if (document.visibilityState === 'visible' && this.micStream) this.requestWakeLock();
+            };
+            document.addEventListener('visibilitychange', this.wakeLockListener);
+        }
+    }
+
+    releaseWakeLock() {
+        if (this.wakeLock) {
+            this.wakeLock.release().catch(() => {});
+            this.wakeLock = null;
+        }
+    }
+
     stopMicrophone() {
+        this.releaseWakeLock();
         if (this.session) this.stopRecording('mic-stop');
         if (this.micStream) {
             this.micStream.getTracks().forEach(track => track.stop());
@@ -761,9 +789,13 @@ class FinalPitchMonitor {
         if (!canvas) return;
 
         const ctx = canvas.getContext('2d');
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
-        const W = canvas.width, H = canvas.height;
+        // Nitidez en pantallas de alta densidad (celulares): el lienzo se dibuja
+        // a la resolución real y se escala; W/H siguen en píxeles CSS.
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const W = canvas.offsetWidth, H = canvas.offsetHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         // Fondo oscuro
         ctx.fillStyle = '#2b2b2b';
@@ -773,7 +805,8 @@ class FinalPitchMonitor {
         // El rango no cambia con la canción, así las líneas no se mueven.
         const startMidi = Math.ceil(69 + 12 * Math.log2(this.graphMinFreq / 440));
         const endMidi = Math.floor(69 + 12 * Math.log2(this.graphMaxFreq / 440));
-        ctx.font = '11px sans-serif';
+        // En pantallas bajas las 48 etiquetas no caben a 11px
+        ctx.font = (H < 600 ? '9px' : '11px') + ' sans-serif';
         ctx.textBaseline = 'middle';
         for (let m = startMidi; m <= endMidi; m++) {
             const freq = 440 * Math.pow(2, (m - 69) / 12);
