@@ -204,3 +204,11 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - La detección sobre música polifónica sigue la melodía dominante, no es perfecta.
 - (2026-12-08) Ajuste de tono ± semitonos (pista + comparación) para cantar canciones bajadas
   (Sanz, William Luna, Falling…). Propuesto; el usuario dijo "todavía no".
+
+## 2026-12-15 — Uso en celular
+- CSS `@media (max-width: 640px)`: gráfico 540px de alto (etiquetas a 9px si H<600), controles en una columna,
+  `.pitch-display` sticky abajo (Tu Nota / Nota de la Canción visibles mientras ves el gráfico), player de YouTube oculto si está vacío.
+- Canvas del gráfico escalado por `devicePixelRatio` (nítido en celular); W/H siguen en px CSS.
+- Wake Lock (`requestWakeLock`/`releaseWakeLock`): pantalla encendida mientras el micrófono está activo; se re-pide al volver a la pestaña.
+- Aviso `.mobile-tip` (pantallas táctiles): audífonos con cable (sin cancelación de eco el mic capta el parlante), quitar modo silencio en iPhone.
+- PWA/instalable: descartado por ahora.
