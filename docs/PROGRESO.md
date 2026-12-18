@@ -196,6 +196,13 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   puede ser flauta encima de la voz: sin ella 25% ±50c, sesgo −101c. El "A#" del micrófono en los silencios es
   A#2 (~119 Hz = zumbido eléctrico de 120 Hz, 2×60 Hz), 13,9 s a volumen bajo, ya descartado por el análisis.
 
+- 2026-12-18: 20261218-160315-f06107, So Far Away (A7X, 3ª vez), 168 s de voz. 19% ±50c (21% con --piso C3;
+  11-dic 17%, 14-dic 18%), ±100c 39%, sesgo −42c (14-dic +8c). Calienta: primer tercio 20% → último 30%;
+  3:20–3:30 64% (mejor tramo en esta canción), 4:50–5:00 46%. Flojos 1:10–1:40 y 2:00–2:10 (6–9%).
+  Grave: G3 35%/F3 29% bien; D3 sigue alto (+241c, 14-dic +274c), E3 +40c. Agudo: B3 −96c (14-dic −122c),
+  C4 −237c, D4/E4 ~−260c (15%/11%): esta vez cantó el coro en su octava pero ~2,5 st bajo (techo C#4),
+  14-dic lo partía entre octava real y octava abajo. Notas largas 42% se caen (14-dic 50%).
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
@@ -212,3 +219,19 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
 - Wake Lock (`requestWakeLock`/`releaseWakeLock`): pantalla encendida mientras el micrófono está activo; se re-pide al volver a la pestaña.
 - Aviso `.mobile-tip` (pantallas táctiles): audífonos con cable (sin cancelación de eco el mic capta el parlante), quitar modo silencio en iPhone.
 - PWA/instalable: descartado por ahora.
+
+## 2026-12-18 — Modo karaoke
+- Bajo "Canción" hay un segundo selector: **versión karaoke/instrumental**. Arriba se sube la versión solo voz
+  (guía) y abajo el karaoke. Suena el karaoke (elemento `<audio>` nativo, `karaokeEl`); la guía sigue en el grafo
+  Web Audio hacia el analizador con `videoGainNode.gain = guideVolume` (0 por defecto = muda), así la línea roja y
+  "Nota de la Canción" salen de la voz original.
+- Sincronía (`syncGuide`, cada 200 ms + eventos play/pause/seeked/ratechange del karaoke):
+  tVoz = tKaraoke − desfase; corrige si se separa más de 80 ms; antes del inicio de la voz la guía queda en pausa.
+- Desfase (s, positivo = el karaoke tiene intro más larga): botones ±1/±0,1 y campo numérico; se guarda en
+  localStorage por par de archivos (`pitchmonitor.karaokeOffsets`). Slider "Oír la voz guía" para cuadrarlo de oído.
+- Subir otra versión con voz quita el karaoke; "Quitar karaoke" devuelve la guía audible.
+- Sesiones: guardan `karaoke` y `karaokeOffset` (server.cjs los acepta); `st` sigue siendo el tiempo de la voz,
+  así el análisis compara igual que siempre. `analizar-sesion.cjs` lo indica en la cabecera.
+- Probado en Chrome headless con tonos sintéticos (A3/E4, desfase 2 s): la guía arranca a los 2 s, sigue al
+  karaoke con ±0,01 s y el detector lee 220,0 / 329,7 Hz con la guía muda.
+- Ojo: si el karaoke está en otro tono que el original, la línea roja no coincidirá con lo que suena.

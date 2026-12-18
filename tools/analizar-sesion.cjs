@@ -72,7 +72,7 @@ function parseNote(txt) {
 
 function analyze(doc, opts = {}) {
     const f = doc.frames, n = f.t.length, dt = doc.sampleMs / 1000;
-    const res = { id: doc.id, song: doc.song, startedAt: doc.startedAt, durationS: r(f.t[n - 1] / 1000), notas: [] };
+    const res = { id: doc.id, song: doc.song, karaoke: doc.karaoke || null, karaokeOffset: doc.karaokeOffset ?? null, startedAt: doc.startedAt, durationS: r(f.t[n - 1] / 1000), notas: [] };
 
     // Filtro de ruido: con volumen bajo el detector devuelve basura (≈70 Hz en el borde de la
     // banda o >1 kHz). Solo se cuenta como voz lo que tiene volumen y frecuencia plausibles.
@@ -229,6 +229,7 @@ function analyze(doc, opts = {}) {
 function printReport(a) {
     const L = [];
     L.push(`Sesión ${a.id} · ${a.song || 'sin canción'} · ${a.startedAt || ''}`);
+    if (a.karaoke) L.push(`Modo karaoke: sonó "${a.karaoke}" (desfase ${a.karaokeOffset} s); la nota de referencia es la pista de voz`);
     L.push(`Duración ${a.durationS}s · voz ${a.vozS}s · con canción ${a.conCancionS ?? 0}s`);
     if (a.rango) L.push(`Rango usado: ${a.rango.grave}–${a.rango.agudo} (centro ${a.rango.centro}, ${a.rango.semitonos} st)`);
     if (a.afinacion) {

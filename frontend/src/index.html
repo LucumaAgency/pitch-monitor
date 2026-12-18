@@ -95,6 +95,14 @@
         }
         .session-buttons button { margin: 0; }
         button.secondary { background: #fff; color: #555; border: 1px solid #ccc; }
+        .karaoke-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #ccc; font-size: 0.85em; color: #666; }
+        .karaoke-box h4 { color: #667eea; margin-bottom: 6px; font-size: 1.05em; }
+        .karaoke-box ol { margin: 0 0 6px 18px; }
+        .karaoke-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+        .karaoke-row button { width: auto; padding: 6px 10px; margin: 0; font-size: 0.9em; }
+        .karaoke-row input[type=number] { width: 80px; padding: 6px; margin: 0; font-size: 0.95em; }
+        .karaoke-row input[type=range] { flex: 1; min-width: 120px; padding: 0; margin: 0; }
+        #karaokeStatus { font-weight: 600; color: #2e8b57; }
         button.danger { background: #fff; color: #c0392b; border: 1px solid #e3b5b0; }
         .session-indicator { margin-top: 12px; font-weight: 600; color: #888; }
         .session-indicator.recording { color: #e0533d; }
@@ -360,6 +368,32 @@
                     <button id="loadYoutube">Cargar Video (solo verlo)</button>
                     <p style="margin-top:6px;">YouTube bloquea el análisis del audio; el video sirve solo para verlo. Para detectar la nota de la canción, sube el archivo de audio.</p>
                 </details>
+                <div class="karaoke-box">
+                    <h4>🎤 Modo karaoke (practicar sin la voz)</h4>
+                    <ol>
+                        <li>Arriba sube la versión <b>solo voz</b>: de ahí sale la nota roja (no se escucha).</li>
+                        <li>Aquí sube la versión <b>karaoke / instrumental</b> de la misma canción: es la que suena.</li>
+                    </ol>
+                    <input type="file" id="karaokeFile" accept="audio/*">
+                    <div id="karaokeControls" style="display:none;">
+                        <div id="karaokeStatus"></div>
+                        <div class="karaoke-row">
+                            <span>Desfase:</span>
+                            <button type="button" class="secondary" data-koff="-1">−1 s</button>
+                            <button type="button" class="secondary" data-koff="-0.1">−0,1</button>
+                            <input type="number" id="karaokeOffset" step="0.05" value="0">
+                            <button type="button" class="secondary" data-koff="0.1">+0,1</button>
+                            <button type="button" class="secondary" data-koff="1">+1 s</button>
+                        </div>
+                        <div class="karaoke-row">
+                            <span>Oír la voz guía:</span>
+                            <input type="range" id="guideVolume" min="0" max="100" value="0">
+                            <span id="guideVolumeLabel">0%</span>
+                        </div>
+                        <p>Para cuadrar el desfase: sube "Oír la voz guía", ajusta hasta que la voz caiga en su sitio y vuelve a 0. Positivo = el karaoke tiene la intro más larga. Se recuerda por canción.</p>
+                        <button type="button" id="karaokeOff" class="secondary">Quitar karaoke</button>
+                    </div>
+                </div>
             </div>
         </div>
 

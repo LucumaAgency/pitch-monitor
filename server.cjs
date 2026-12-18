@@ -274,6 +274,8 @@ app.post('/api/sessions', (req, res) => {
             endedAt: typeof b.endedAt === 'string' ? b.endedAt.slice(0, 40) : null,
             endReason: typeof b.endReason === 'string' ? b.endReason.slice(0, 30) : null,
             song: typeof b.song === 'string' ? b.song.slice(0, 200) : null,
+            karaoke: typeof b.karaoke === 'string' ? b.karaoke.slice(0, 200) : null,
+            karaokeOffset: Number.isFinite(b.karaokeOffset) ? b.karaokeOffset : null,
             sampleMs: Number(b.sampleMs),
             userAgent: typeof b.userAgent === 'string' ? b.userAgent.slice(0, 300) : null,
             frames: b.frames

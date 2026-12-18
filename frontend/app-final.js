@@ -41,6 +41,15 @@ class FinalPitchMonitor {
         this.songName = null;
         this.lastRms = { mic: 0, song: 0 };
 
+        // Modo karaoke: suena la pista instrumental y la nota sale de la pista de voz (muda),
+        // que se mantiene sincronizada con el karaoke + un desfase.
+        this.karaokeEl = null;
+        this.karaokeName = null;
+        this.karaokeOffset = 0;     // segundos: tiempo karaoke − tiempo voz
+        this.guideVolume = 0;       // 0..1, volumen de la voz guía en modo karaoke
+        this.karaokeSyncTimer = null;
+        this.karaokeOffsetsKey = 'pitchmonitor.karaokeOffsets';
+
         this.initializeEventListeners();
 
         // Dibujar la rejilla de notas al cargar (aunque no haya audio todavía)
@@ -59,6 +68,23 @@ class FinalPitchMonitor {
         });
         const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
         on('startSession', () => this.startSessionClicked());
+        const kFile = document.getElementById('karaokeFile');
+        if (kFile) kFile.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) this.setupKaraokeFromFile(file);
+        });
+        on('karaokeOff', () => this.clearKaraoke(true));
+        document.querySelectorAll('[data-koff]').forEach(b => b.addEventListener('click', () =>
+            this.setKaraokeOffset(this.karaokeOffset + Number(b.dataset.koff))));
+        const kOff = document.getElementById('karaokeOffset');
+        if (kOff) kOff.addEventListener('change', () => this.setKaraokeOffset(Number(kOff.value) || 0));
+        const gVol = document.getElementById('guideVolume');
+        if (gVol) gVol.addEventListener('input', () => {
+            this.guideVolume = Number(gVol.value) / 100;
+            const lbl = document.getElementById('guideVolumeLabel');
+            if (lbl) lbl.textContent = gVol.value + '%';
+            if (this.karaokeEl && this.videoGainNode) this.videoGainNode.gain.value = this.guideVolume;
+        });
         on('stopSession', () => this.stopRecording('manual'));
         on('saveSession', () => this.saveSessionClicked());
         on('discardSession', () => this.discardSessionClicked());
@@ -85,6 +111,9 @@ class FinalPitchMonitor {
             if (this.audioContext.state === 'suspended') {
                 await this.audioContext.resume();
             }
+
+            // Canción nueva: el karaoke anterior era de otra canción
+            this.clearKaraoke(false);
 
             // Limpiar cualquier fuente de video/audio previa
             if (this.videoAudioElement) {
@@ -142,7 +171,8 @@ class FinalPitchMonitor {
 
             // Al terminar la canción se detiene la grabación (queda para guardar)
             this.videoAudioElement.addEventListener('ended', () => {
-                if (this.session) this.stopRecording('song-ended');
+                // En modo karaoke manda el final del karaoke, no el de la voz
+                if (this.session && !this.karaokeEl) this.stopRecording('song-ended');
             });
 
             if (window.lyricsPanel) window.lyricsPanel.setSong(file.name, this.videoAudioElement);
@@ -158,6 +188,131 @@ class FinalPitchMonitor {
         }
     }
     
+    // ==========================================
+    // Modo karaoke
+    // ==========================================
+    async setupKaraokeFromFile(file) {
+        const guide = this.videoAudioElement;
+        if (!guide || !this.videoGainNode) {
+            this.updateStatus('Primero sube la versión con voz (arriba); luego la versión karaoke.', 'error');
+            const kFile = document.getElementById('karaokeFile');
+            if (kFile) kFile.value = '';
+            return;
+        }
+        this.clearKaraoke(false);
+        if (this.session) this.stopRecording('song-change');
+
+        const k = new Audio();
+        k.src = URL.createObjectURL(file);
+        k.preload = 'auto';
+        k.controls = true;
+        k.style.width = '100%';
+        try {
+            await new Promise((resolve, reject) => {
+                k.addEventListener('canplay', resolve, { once: true });
+                k.addEventListener('error', () => reject(new Error('Formato no soportado')), { once: true });
+                k.load();
+            });
+        } catch (e) {
+            this.updateStatus('Error: no se pudo leer el archivo karaoke', 'error');
+            return;
+        }
+
+        this.karaokeEl = k;
+        this.karaokeName = file.name;
+        guide.pause();
+        guide.controls = false;
+        guide.style.display = 'none';
+        const playerBox = document.getElementById('audioFilePlayer');
+        if (playerBox) playerBox.appendChild(k);
+
+        // La voz pasa solo al analizador: se escucha únicamente si se sube "Oír la voz guía"
+        this.videoGainNode.gain.value = this.guideVolume;
+
+        const sync = () => this.syncGuide();
+        k.addEventListener('play', sync);
+        k.addEventListener('pause', sync);
+        k.addEventListener('seeked', sync);
+        k.addEventListener('ratechange', sync);
+        k.addEventListener('ended', () => {
+            if (this.session) this.stopRecording('song-ended');
+        });
+        this.karaokeSyncTimer = setInterval(sync, 200);
+
+        const saved = this.loadKaraokeOffsets()[this.karaokeKey()];
+        this.setKaraokeOffset(Number.isFinite(saved) ? saved : 0);
+
+        const controls = document.getElementById('karaokeControls');
+        if (controls) controls.style.display = '';
+        const st = document.getElementById('karaokeStatus');
+        if (st) st.textContent = `Karaoke activo: suena "${file.name}", la nota sale de "${this.songName}".`;
+
+        k.play().catch(() => {});
+        this.updateStatus('Modo karaoke listo. La línea roja es la voz original (muda); canta encima.', 'success');
+        if (!this.isMonitoring) this.startMonitoring();
+    }
+
+    // Mantiene la voz (muda) en el mismo punto que el karaoke: tVoz = tKaraoke − desfase
+    syncGuide() {
+        const k = this.karaokeEl, g = this.videoAudioElement;
+        if (!k || !g) return;
+        if (g.playbackRate !== k.playbackRate) g.playbackRate = k.playbackRate;
+        const target = k.currentTime - this.karaokeOffset;
+        const dur = Number.isFinite(g.duration) ? g.duration : Infinity;
+        if (k.paused || target < 0 || target >= dur) {
+            if (!g.paused) g.pause();
+            // Dejar la voz preparada en su punto de arranque
+            const park = Math.min(Math.max(target, 0), dur);
+            if (Math.abs(g.currentTime - park) > 0.05) g.currentTime = park;
+            return;
+        }
+        if (Math.abs(g.currentTime - target) > 0.08) g.currentTime = target;
+        if (g.paused) g.play().catch(() => {});
+    }
+
+    setKaraokeOffset(sec) {
+        this.karaokeOffset = Math.round(sec * 100) / 100;
+        const inp = document.getElementById('karaokeOffset');
+        if (inp) inp.value = this.karaokeOffset.toFixed(2);
+        if (this.karaokeEl) {
+            const all = this.loadKaraokeOffsets();
+            all[this.karaokeKey()] = this.karaokeOffset;
+            try { localStorage.setItem(this.karaokeOffsetsKey, JSON.stringify(all)); } catch (e) {}
+            this.syncGuide();
+        }
+    }
+
+    karaokeKey() { return `${this.songName}||${this.karaokeName}`; }
+
+    loadKaraokeOffsets() {
+        try { return JSON.parse(localStorage.getItem(this.karaokeOffsetsKey)) || {}; } catch (e) { return {}; }
+    }
+
+    // Sale del modo karaoke; con restoreGuide la voz vuelve a sonar y a tener controles
+    clearKaraoke(restoreGuide) {
+        if (!this.karaokeEl) return;
+        if (this.session) this.stopRecording('song-change');
+        clearInterval(this.karaokeSyncTimer);
+        this.karaokeSyncTimer = null;
+        this.karaokeEl.pause();
+        this.karaokeEl.remove();
+        URL.revokeObjectURL(this.karaokeEl.src);
+        this.karaokeEl = null;
+        this.karaokeName = null;
+        const controls = document.getElementById('karaokeControls');
+        if (controls) controls.style.display = 'none';
+        const kFile = document.getElementById('karaokeFile');
+        if (kFile) kFile.value = '';
+        const g = this.videoAudioElement;
+        if (restoreGuide && g) {
+            g.pause();
+            g.controls = true;
+            g.style.display = '';
+            if (this.videoGainNode) this.videoGainNode.gain.value = 1;
+            this.updateStatus('Karaoke quitado: vuelve a sonar la versión con voz.', 'info');
+        }
+    }
+
     async startMicrophone() {
         try {
             this.updateStatus('Solicitando acceso al micrófono...', 'info');
@@ -542,6 +697,8 @@ class FinalPitchMonitor {
             clientId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
             startedAt: new Date().toISOString(),
             song: this.songName,
+            karaoke: this.karaokeEl ? this.karaokeName : null,
+            karaokeOffset: this.karaokeEl ? this.karaokeOffset : null,
             sampleMs: this.sessionSampleMs,
             userAgent: navigator.userAgent,
             t0: performance.now(),
@@ -601,7 +758,8 @@ class FinalPitchMonitor {
         const payload = JSON.stringify({
             v: s.v, clientId: s.clientId, startedAt: s.startedAt,
             endedAt: s.endedAt, endReason: s.endReason,
-            song: s.song, sampleMs: s.sampleMs, userAgent: s.userAgent,
+            song: s.song, karaoke: s.karaoke, karaokeOffset: s.karaokeOffset,
+            sampleMs: s.sampleMs, userAgent: s.userAgent,
             frames: s.frames
         });
         const summary = this.quickSummary(s.frames);
