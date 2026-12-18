@@ -221,6 +221,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   Ataque 100 ms pero 69% de notas no llega; 38% notas largas se caen (14-dic 54%). Mejores tramos 2:10–2:20 39%,
   3:00–3:10 34%; flojos 0:30–0:40 8% y el final 3:10–3:30 9–12%. Constante 21% → 20%.
 
+- 2026-12-18: 20261218-163921-873240, Stomach Tied In Knots (Sleeping With Sirens, 1ª vez, sin karaoke), 95 s de voz.
+  14% ±50c, ±100c 29%, sesgo −87c. Pista F#3–A4, centro C4: no cumple el criterio (centro ≤ A3, techo ≤ C#4).
+  Bajo D4: 20% (C#3 53%, C#4 23% −66c, B3 21%; A3 sale alto +109c). D4+: 6%, sesgo −236c (D4–G#4 ~2–3 st bajo,
+  F#4 1%). Se apaga: primer tercio 20% → último 9% (5ª sesión del día y la más aguda). Mejores 0:20–0:40 (24–28%).
+  44% notas largas se caen. Candidata a ajuste de tono (−3 st) o a dejarla para más adelante.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
