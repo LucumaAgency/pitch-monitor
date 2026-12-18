@@ -203,6 +203,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   C4 −237c, D4/E4 ~−260c (15%/11%): esta vez cantó el coro en su octava pero ~2,5 st bajo (techo C#4),
   14-dic lo partía entre octava real y octava abajo. Notas largas 42% se caen (14-dic 50%).
 
+- 2026-12-18: 20261218-160757-a74a05, Saturno (Pablo Alborán, 3ª vez, sin karaoke), 88 s de voz. 19% ±50c (11-dic 19%,
+  3-dic 5%), ±100c 38%, sesgo −30c. Rango usado E3–F4 (11-dic E3–E4). C4 25% sesgo −46c y D4 25% −79c, E4 22% −128c:
+  la mejor marca en C4–E4 de todo el historial (11-dic D4+ 12%). F#4–A4 sigue fuera (3–5%, ~3 st bajo).
+  Bajo C4 20% (11-dic 22%): G3/G#3/A#3 salen altos (+75/+98c). Mejores tramos 1:30–1:40 37%, 1:50–2:00 29%;
+  flojo 1:10–1:30 (7–14%). Sin calentamiento esta vez (18% → 16%). Solo 22% notas largas se caen, pero caída +52c.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
