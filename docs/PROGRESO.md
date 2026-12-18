@@ -215,6 +215,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   notas no llega (11-dic 61%). Notas largas 29% se caen (14-dic 35%), caída +2c. Mejor tramo 1:10–1:20 53%; sin bajón
   (29% → 28%). Flojo el arranque 0:00–0:10 19% y 2:50–3:10 22%.
 
+- 2026-12-18: 20261218-162316-41131f, Do I Wanna Know? (4ª vez, sin karaoke), 109 s de voz. 21% ±50c (línea de Alex <D4: 23%;
+  9-dic 20%, 11-dic 26%, 14-dic 20%), ±100c 43%, sesgo −46c. C4 (25,6 s, la nota más larga de la pista) 23% −82c y C#4 24% −86c:
+  se mantiene la mejora del 11-dic en C4–C#4. A#3 28% sesgo 0. G3 sale alto (+80c, 14%). D4 15%, D#4/E4 ~2–3 st bajo.
+  Ataque 100 ms pero 69% de notas no llega; 38% notas largas se caen (14-dic 54%). Mejores tramos 2:10–2:20 39%,
+  3:00–3:10 34%; flojos 0:30–0:40 8% y el final 3:10–3:30 9–12%. Constante 21% → 20%.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
