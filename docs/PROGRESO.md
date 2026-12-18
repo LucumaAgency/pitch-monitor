@@ -209,6 +209,12 @@ Objetivo: que Claude dé consejos de canto después de cada sesión.
   Bajo C4 20% (11-dic 22%): G3/G#3/A#3 salen altos (+75/+98c). Mejores tramos 1:30–1:40 37%, 1:50–2:00 29%;
   flojo 1:10–1:30 (7–14%). Sin calentamiento esta vez (18% → 16%). Solo 22% notas largas se caen, pero caída +52c.
 
+- 2026-12-18: 20261218-161312-85bf8e, No pensé que era amor (PSV, 4ª vez, sin karaoke), 89 s de voz. **29% ±50c, récord
+  histórico** (antes 26%, misma canción 11-dic; 3-dic 21%, 14-dic 25%). ±100c 53%, error mediano 93c (primera vez <100c),
+  sesgo −3c. B3 36% −51c (14-dic −109c), D3 45%, A#3/F#3 33%. Sigue C#4 7% (−209c) y D4 −161c. Ataque 100 ms, 43% de
+  notas no llega (11-dic 61%). Notas largas 29% se caen (14-dic 35%), caída +2c. Mejor tramo 1:10–1:20 53%; sin bajón
+  (29% → 28%). Flojo el arranque 0:00–0:10 19% y 2:50–3:10 22%.
+
 ## Pendientes / ideas futuras
 - Opción: escanear la canción una vez al cargarla para fijar el rango exacto de ESA
   canción (en vez del fijo C2–C6 genérico). Más trabajo y menos predecible en polifonía.
